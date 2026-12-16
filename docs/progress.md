@@ -1,6 +1,6 @@
 # Progress tracker (update after every step)
 
-Current step: **1.2 - not started** (1.1 done: rights KB built and owner-verified)
+Current step: **1.3 - not started** (1.2 done: tools built; 1.3 must also update tool_usage expectations, see log)
 
 ## v0 - do-nothing agent
 - [x] 0.1 One case, plumbing check (pass) + tool-usage check (fails by design). Provider layer, token log, mock model.
@@ -10,7 +10,7 @@ Current step: **1.2 - not started** (1.1 done: rights KB built and owner-verifie
 
 ## v1 - classify + rights lookup
 - [x] 1.1 Build and verify rights KB: shared + 3 categories, each with rights and options (source URLs, owner-confirmed)
-- [ ] 1.2 classify_complaint + lookup_consumer_rights tools
+- [x] 1.2 classify_complaint + lookup_consumer_rights tools
 - [ ] 1.3 Agent loop with tool calling and trace
 - [ ] 1.4 Grow golden dataset for v1 (incl. cases 6 angry, 7 kb-gap, 8 missing-info from 0.4, decision 0007); accuracy, tool usage, hallucination evals pass
 
@@ -48,3 +48,4 @@ One case only: add `--filter-pattern "^<case-id>"`. `-j 1` sends grader calls on
 - 2026-12-16 - planning - Owner approved user feedback in v2 (decision 0006): after each CLI answer, three y/n questions (accuracy, actionability, tone) + comment, saved to logs/feedback.jsonl; "n" makes a candidate dev golden case; human vs grader check on demand. New step 2.5; demo moved to 2.6. No code written. - 0 tokens.
 - 2026-12-16 - 0.4 (closed) - Owner approved stopping v0 at 3 cases to save Gemini quota (decision 0007). Case 3 actionability and tone stay unscored. Cases 6-8 move to 1.4. Docs only. - 0 tokens.
 - 2026-12-16 - 1.1 - Built data/rights_kb.json: 7 shared + 2 rights per category (13 entries), 8 options, 4 known gaps; tests/test_rights_kb.py (12 pytests pass). Sources read: E-Commerce Rules 2020 and CP Act 2019 (Gazette PDFs), E-Commerce Amendment Rules 2026, NCH About/Contact, PIB year-end doc (e-Jagriti). Options matrix in data-design.md corrected: cancellation dropped everywhere, replacement only for defective (via Commission order, s.39), compensation only via Commission. Owner reviewed all entries and marked all 21 verified. Tagged v0 earlier today. - Surprises: (1) E-Commerce Amendment Rules 2026 notified 9 Sep 2026, in force 1 Jan 2027 (separate KB entry). (2) e-Daakhil was absorbed into e-Jagriti (1 Jan 2025); edaakhil.nic.in no longer resolves. Owner approved adding e-jagriti to completeness synonyms and actionability rubric; data-design.md updated. Rubric change makes the cached Gemini actionability grades for v0 cases stale (a real v0 rerun would cost grader calls). (3) Gazette PDFs only downloadable via Windows curl (fetch tool TLS error); India Code redirects to home page, PIB pages 403. (4) District Commission claim limit not confirmed, left in known_gaps. - Usage: 0 real calls (one mock eval run, 4 mock lines).
+- 2026-12-16 - 1.2 - Built src/tools: classify_complaint (check-and-record, no LLM call; owner-approved), lookup_consumer_rights (dict lookup, verified entries only, found:false for unclear/unknown), TOOL_SCHEMAS (OpenAI/LiteLLM format, checked in LiteLLM docs) and run_tool dispatcher. tests/test_tools.py: 17 pytests pass in total. - Notes for 1.3: (1) Groq docs list gpt-oss-120b as supporting tool use but NOT parallel tool calls, so the loop must handle one call per turn. (2) Owner approved: in 1.3 change tool_usage expectations to classify_complaint + lookup_consumer_rights (classify only for unclear_or_out_of_scope); evals/load_golden.py currently expects lookup only. - Usage: 0 calls (log unchanged at 71 lines).

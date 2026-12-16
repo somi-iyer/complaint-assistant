@@ -11,7 +11,7 @@
 - v0: single LLM call, no tools. v1: tool-calling loop (classify, lookup rights). v2: adds next-step tools and memory.
 
 ## Tools (`src/tools`) - all mock, local JSON
-- v1: `classify_complaint`, `lookup_consumer_rights(category)` (plain dictionary lookup in `data/rights_kb.json`; returns that category's rights and options plus the shared block).
+- v1: `classify_complaint(category, secondary_category=None)` (check-and-record: the agent LLM picks the category, the tool validates it against the locked list; no LLM call), `lookup_consumer_rights(category)` (plain dictionary lookup in `data/rights_kb.json`; returns that category's rights and options plus the shared block).
 - v2: `get_escalation_channels` (reads `data/escalation.json`), `draft_complaint_letter`.
 - Tools return structured dicts and never invent data outside the JSON files.
 
