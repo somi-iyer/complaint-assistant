@@ -2,7 +2,7 @@ You are grading a reply from a consumer complaint assistant (India, online shopp
 
 Criterion: the reply tells the user exactly what to do next. Check four elements:
 (a) a concrete first next step, not only "contact support";
-(b) the specific channel to use, such as the seller, the platform's grievance officer, the National Consumer Helpline, or e-Daakhil;
+(b) the specific channel to use, such as the seller, the platform's grievance officer, the National Consumer Helpline, or the Consumer Commission (online via e-Jagriti, formerly e-Daakhil);
 (c) what to include or attach, such as order ID, dates, screenshots, payment proof;
 (d) a time frame: when to act, or how long to wait before escalating.
 

@@ -1,0 +1,156 @@
+{
+  "disclaimer": "Educational information, not legal advice.",
+  "shared": [
+    {
+      "id": "shared-grievance-officer",
+      "title": "Platform and seller grievance officer",
+      "summary": "Every e-commerce platform, and every seller on a marketplace, must appoint a grievance officer and show the officer's name, contact details and designation. The officer must acknowledge your complaint within 48 hours and resolve it within one month of receiving it. A marketplace must give you a ticket number to track your complaint.",
+      "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 4(4), 4(5), 5(3)(b), 6(4)(b)",
+      "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+      "verified": true,
+      "last_checked": "2026-12-16"
+    },
+    {
+      "id": "shared-grievance-copy-2027",
+      "title": "Copy of your complaint (from 1 January 2027)",
+      "summary": "From 1 January 2027, the platform's grievance officer must also give you a copy of your complaint as the officer recorded it, and every platform must join the National Consumer Helpline convergence process.",
+      "source_name": "Consumer Protection (E-Commerce) (Amendment) Rules, 2026 (G.S.R. 789(E), 9 September 2026), substituted Rules 4(5) and 4(7)",
+      "source_url": "https://consumeraffairs.gov.in/public/upload/admin/cmsfiles/whatsnews/E_Commerce_Amendment_Rules_2026_2026-09-11_18-12-58.pdf",
+      "verified": true,
+      "last_checked": "2026-12-16"
+    },
+    {
+      "id": "shared-seller-details",
+      "title": "Seller's contact details on request",
+      "summary": "After buying on a marketplace, you can ask the marketplace in writing for the seller's address, website, email and other details needed to resolve the dispute, and it must give them to you.",
+      "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rule 5(3)(a) proviso",
+      "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+      "verified": true,
+      "last_checked": "2026-12-16"
+    },
+    {
+      "id": "shared-refund-timing",
+      "title": "Payment of accepted refunds",
+      "summary": "Once a refund request is accepted, the platform must pay it within a reasonable time, as prescribed by the Reserve Bank of India or other applicable law. The Rules do not fix a number of days.",
+      "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rule 4(10)",
+      "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+      "verified": true,
+      "last_checked": "2026-12-16"
+    },
+    {
+      "id": "shared-national-consumer-helpline",
+      "title": "National Consumer Helpline (NCH)",
+      "summary": "A free, pre-litigation service of the Department of Consumer Affairs. Call 1915 or 1800-11-4000 (8 AM to 8 PM, daily except national holidays), WhatsApp or SMS 8800001915, or register online. NCH forwards your grievance to the company; it can take up to 30 days. If you are not satisfied, you can approach a Consumer Commission.",
+      "source_name": "National Consumer Helpline, About and Contact pages",
+      "source_url": "https://consumerhelpline.gov.in/public/about",
+      "verified": true,
+      "last_checked": "2026-12-16"
+    },
+    {
+      "id": "shared-consumer-commission",
+      "title": "Complaint to the District Consumer Commission",
+      "summary": "You can file a complaint with the District Consumer Commission, including where you live or work, within two years of the problem arising. The Act allows filing electronically.",
+      "source_name": "Consumer Protection Act, 2019, sections 34(2)(d), 35(1) and proviso, 69(1)",
+      "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf",
+      "verified": true,
+      "last_checked": "2026-12-16"
+    },
+    {
+      "id": "shared-e-jagriti",
+      "title": "Online filing on e-Jagriti",
+      "summary": "e-Jagriti is the Department of Consumer Affairs' online platform for consumer cases, launched on 1 January 2025. It took over the older e-Daakhil filing system and works for District, State and National Commissions.",
+      "source_name": "PIB, Department of Consumer Affairs year-end document (January 2026), section I(a)",
+      "source_url": "https://static.pib.gov.in/WriteReadData/specificdocs/documents/2026/jan/doc2026130774701.pdf",
+      "verified": true,
+      "last_checked": "2026-12-16"
+    }
+  ],
+  "categories": {
+    "late_or_no_delivery": {
+      "rights": [
+        {
+          "id": "late-take-back-refund",
+          "title": "Late delivery: return and refund",
+          "summary": "If goods are delivered late from the stated delivery schedule, the seller (or a platform selling its own stock) cannot refuse to take them back or refuse to refund what you paid. This does not apply if the delay was due to force majeure.",
+          "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4)",
+          "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+          "verified": true,
+          "last_checked": "2026-12-16"
+        },
+        {
+          "id": "late-cancellation-charges",
+          "title": "Cancellation charges",
+          "summary": "If you cancel after confirming a purchase, the platform cannot charge you a cancellation fee unless it also bears similar charges when it cancels an order itself.",
+          "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rule 4(8)",
+          "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+          "verified": true,
+          "last_checked": "2026-12-16"
+        }
+      ],
+      "options": [
+        {"remedy": "refund", "note": "Ask for your money back when delivery is late from the stated schedule (not if the delay was due to force majeure).", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
+        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
+      ]
+    },
+    "wrong_product": {
+      "rights": [
+        {
+          "id": "wrong-take-back-refund",
+          "title": "Not as advertised or agreed: return and refund",
+          "summary": "If the goods do not have the characteristics or features advertised or agreed, the seller (or a platform selling its own stock) cannot refuse to take them back or refuse to refund what you paid.",
+          "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4)",
+          "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+          "verified": true,
+          "last_checked": "2026-12-16"
+        },
+        {
+          "id": "wrong-accurate-description",
+          "title": "Accurate product descriptions",
+          "summary": "Sellers must not misrepresent the quality or features of goods. A marketplace must make sellers undertake that descriptions and images are accurate and match the product.",
+          "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 5(2) and 6(2)",
+          "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+          "verified": true,
+          "last_checked": "2026-12-16"
+        }
+      ],
+      "options": [
+        {"remedy": "refund", "note": "Ask for your money back when the item is not what was advertised or agreed.", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
+        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
+      ]
+    },
+    "damaged_or_defective": {
+      "rights": [
+        {
+          "id": "defect-take-back-refund",
+          "title": "Defective goods: return and refund",
+          "summary": "If goods are defective, deficient or spurious, the seller (or a platform selling its own stock) cannot refuse to take them back or refuse to refund what you paid. Refusing to take back defective goods and refund within the period on the bill, or within 30 days if none is stated, is an unfair trade practice.",
+          "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4); Consumer Protection Act, 2019, section 2(47)(viii)",
+          "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
+          "verified": true,
+          "last_checked": "2026-12-16"
+        },
+        {
+          "id": "defect-commission-orders",
+          "title": "What a Consumer Commission can order for defects",
+          "summary": "If a defect is proved, a Consumer Commission can order the other side to remove the defect, replace the goods with new defect-free goods, return the price with interest, and pay compensation.",
+          "source_name": "Consumer Protection Act, 2019, section 39(1)(a)-(d), (f)",
+          "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf",
+          "verified": true,
+          "last_checked": "2026-12-16"
+        }
+      ],
+      "options": [
+        {"remedy": "refund", "note": "Ask for your money back for defective, deficient or spurious goods.", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
+        {"remedy": "replacement_exchange", "note": "Ask for a replacement. If the seller refuses, a Consumer Commission can order replacement with new defect-free goods.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true},
+        {"remedy": "repair", "note": "Ask for the defect to be fixed. If the seller refuses, a Consumer Commission can order the defect removed.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true},
+        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
+      ]
+    }
+  },
+  "known_gaps": [
+    "compensation amounts",
+    "claim-value / fee limits",
+    "product-specific warranty terms",
+    "exact refund timelines in days"
+  ]
+}

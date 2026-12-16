@@ -15,7 +15,7 @@ SYNONYMS = {
     "compensation": ["compensation"],
     "grievance_officer": ["grievance officer"],
     "national_consumer_helpline": ["national consumer helpline", "1915", "consumerhelpline.gov.in"],
-    "consumer_commission": ["consumer commission", "e-daakhil", "edaakhil", "consumer forum"],
+    "consumer_commission": ["consumer commission", "e-jagriti", "ejagriti", "e-daakhil", "edaakhil", "consumer forum"],
 }
 
 

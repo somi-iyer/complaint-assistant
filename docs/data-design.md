@@ -23,19 +23,19 @@ Shape (keep it this simple, no retrieval layer, about 12-15 entries in total):
 ```
 `<entry>` = `id`, `title`, `summary` (plain language), `source_name`, `source_url`, `verified` (bool, default false), `last_checked`.
 - `rights` = what the law gives the consumer in that situation. `options` = remedies the consumer can ask for in that situation (values from the remedy list above).
-- `shared` = rights that apply to every category: platform grievance officer, National Consumer Helpline, filing with the consumer commission (e-Daakhil).
+- `shared` = rights that apply to every category: platform grievance officer, National Consumer Helpline, filing with the consumer commission (online via e-Jagriti, which replaced e-Daakhil in 2025).
 - `unclear_or_out_of_scope` has no entry; the lookup returns `found: false`.
 
-Draft options matrix (UNVERIFIED general knowledge; Claude must check every cell against official sources and correct it):
+Options matrix, checked against official sources on 2026-12-16 (step 1.1). Cells with no official source were dropped; owner confirms via `/verify-kb`:
 
 | Category | refund | replacement_exchange | repair | cancellation | compensation |
 |---|---|---|---|---|---|
-| late_or_no_delivery | yes | only if still wanted | no | yes | yes |
-| wrong_product | yes | yes | no | no | sometimes |
-| damaged_or_defective | yes | yes | yes | no | yes |
+| late_or_no_delivery | yes (E-Com Rules 6(3), 7(4); not if force majeure) | no source | no | no source (Rule 4(8) covers cancellation charges only) | via Commission only (CPA s.39(1)(d)) |
+| wrong_product | yes (Rules 6(3), 7(4)) | no source | no | no | via Commission only |
+| damaged_or_defective | yes (Rules 6(3), 7(4); CPA s.2(47)(viii)) | via Commission order (CPA s.39(1)(b)) | via Commission order (CPA s.39(1)(a), (f)) | no | via Commission only |
 
 Rules:
-- Cover only what official sources support: Consumer Protection Act 2019, Consumer Protection (E-Commerce) Rules 2020, National Consumer Helpline, e-Daakhil filing, grievance-officer obligations.
+- Cover only what official sources support: Consumer Protection Act 2019, Consumer Protection (E-Commerce) Rules 2020, National Consumer Helpline, e-Jagriti filing (formerly e-Daakhil), grievance-officer obligations.
 - Official sources only (government / India Code / consumer affairs sites). Cite the URL on every entry and option. Keep summaries simplified.
 - Everything starts `verified: false`. The owner confirms via `/verify-kb`. Do not mark anything verified yourself.
 - Leave the `known_gaps` genuinely unanswered. They power the "KB cannot answer" trap cases and the hallucination eval.
