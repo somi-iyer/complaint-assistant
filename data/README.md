@@ -1,0 +1,1 @@
+Mock data lives here. `rights_kb.json` (v1) and `escalation.json` (v2) are created in their steps. Golden cases go in `golden/`. `sessions/` is created at runtime and git-ignored. See docs/data-design.md.

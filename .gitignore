@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.env
+logs/*.jsonl
+logs/*.log
+data/sessions/
+.promptfoo/
+promptfoo-cache/
+output/
+.DS_Store
