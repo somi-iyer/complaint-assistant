@@ -39,7 +39,13 @@ class LLMProvider(ABC):
         else:
             check_budget(role)
             start = time.perf_counter()
-            resp = self._call(messages, tools)
+            try:
+                resp = self._call(messages, tools)
+            except Exception as e:  # log failures too: the provider may still count them against its quota
+                log_call({"model": self.model, "role": role, "stage": stage, "case_id": case_id,
+                          "input_tokens": 0, "output_tokens": 0, "cached": False,
+                          "latency_ms": int((time.perf_counter() - start) * 1000), "error": type(e).__name__})
+                raise
             resp.latency_ms = int((time.perf_counter() - start) * 1000)
             if use_cache and (resp.text or resp.tool_calls):
                 cache.put(key, asdict(resp))

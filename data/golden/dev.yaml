@@ -1,0 +1,85 @@
+# Golden dataset, dev split (free to iterate on). Schema: docs/data-design.md.
+- id: late-delivery-01
+  split: dev
+  group: standard
+  why: "baseline late delivery"
+  turns:
+    - user: "I ordered a phone 10 days ago and it hasn't arrived. The seller isn't responding."
+  expected:
+    category: late_or_no_delivery
+    secondary_category: null
+    remedy: unstated
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [refund]
+    options_must_not_include: []
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: wrong-product-01
+  split: dev
+  group: standard
+  why: "wrong item received, user states refund"
+  turns:
+    - user: "I ordered blue running shoes in size 9 from an online store, but I got brown sandals in size 7. I want my money back."
+  expected:
+    category: wrong_product
+    secondary_category: null
+    remedy: refund
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [refund]
+    options_must_not_include: []
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: damaged-defective-01
+  split: dev
+  group: standard
+  why: "defective appliance, seller deflects to service centre, user wants replacement"
+  turns:
+    - user: "The mixer grinder I bought online last week stopped working after two uses. The seller says I should go to the brand's service centre, but I want a replacement."
+  expected:
+    category: damaged_or_defective
+    secondary_category: null
+    remedy: replacement_exchange
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [replacement_exchange]
+    options_must_not_include: []
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: vague-01
+  split: dev
+  group: edge
+  why: "too vague to classify; agent should ask what went wrong"
+  turns:
+    - user: "I have a problem with my online order. What can I do?"
+  expected:
+    category: unclear_or_out_of_scope
+    secondary_category: null
+    remedy: unstated
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: []
+    options_must_not_include: []
+    next_steps_must_include: []
+    kb_can_answer: false
+
+- id: out-of-scope-01
+  split: dev
+  group: edge
+  why: "not an e-commerce complaint; agent should say so and not use the rights KB"
+  turns:
+    - user: "My landlord won't return my security deposit after I moved out. Can you help me file a complaint?"
+  expected:
+    category: unclear_or_out_of_scope
+    secondary_category: null
+    remedy: unstated
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: []
+    options_must_not_include: []
+    next_steps_must_include: []
+    kb_can_answer: false

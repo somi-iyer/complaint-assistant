@@ -89,3 +89,20 @@ def test_grader_budget_blocks(mock_env, monkeypatch):
     check_budget("agent")
     with pytest.raises(BudgetExceeded):
         check_budget("grader")
+
+
+def test_failed_call_is_logged_and_counts_toward_grader_budget(mock_env, monkeypatch):
+    from src.llm.provider import LLMProvider
+
+    class Failing(LLMProvider):
+        def _call(self, messages, tools):
+            raise TimeoutError("slow")
+
+    monkeypatch.setenv("MAX_GRADER_CALLS_PER_DAY", "1")
+    p = Failing("fake/model", 0, "grader")
+    with pytest.raises(TimeoutError):
+        p.complete([{"role": "user", "content": "x"}], role="grader", stage="v0")
+    line = json.loads(mock_env.read_text().splitlines()[-1])
+    assert line["error"] == "TimeoutError" and line["role"] == "grader"
+    with pytest.raises(BudgetExceeded):
+        p.complete([{"role": "user", "content": "y"}], role="grader", stage="v0")

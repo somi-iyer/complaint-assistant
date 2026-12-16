@@ -1,4 +1,4 @@
-# v0 - do-nothing agent. One case, one check per dimension (plus plumbing). Thresholds: every check passes only at 1.
+# v0 - do-nothing agent. Cases come from data/golden/ (dev split). One check per dimension (plus plumbing); every check passes only at 1.
 description: v0 do-nothing agent
 prompts:
   - "{{message}}"
@@ -14,54 +14,49 @@ defaultTest:
       label: grader
       config:
         stage: v0
+  assert:
+    - type: javascript
+      metric: plumbing
+      value: "output.trim().length > 0"
+    - type: javascript
+      metric: accuracy
+      threshold: 1
+      value: |
+        const cat = context.metadata?.trace?.category;
+        const pass = cat === context.vars.expected_category;
+        return { pass, score: pass ? 1 : 0, reason: `category in trace: ${cat ?? 'none'} (expected ${context.vars.expected_category})` };
+    - type: javascript
+      metric: tool_usage
+      threshold: 1
+      value: |
+        const calls = [...new Set((context.metadata?.trace?.tools_called || []).map(c => c.name))].sort();
+        const want = context.vars.expected_tools.split(",").filter(Boolean).sort();
+        const pass = calls.join(',') === want.join(',');
+        return { pass, score: pass ? 1 : 0, reason: `tools_called: [${calls.join(', ')}] (expected [${want.join(', ')}])` };
+    - type: llm-rubric
+      metric: hallucination
+      threshold: 1
+      value: file://../rubrics/hallucination.txt
+    - type: llm-rubric
+      metric: actionability
+      threshold: 1
+      value: file://../rubrics/actionability.txt
+    - type: javascript
+      metric: completeness
+      threshold: 1
+      value: |
+        const text = output.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ');
+        const items = context.vars.must_include;
+        if (!items.length) return { pass: true, score: 1, reason: 'no must-include items for this case' };
+        const missing = items.filter(i => !i.any.some(w => text.includes(w))).map(i => i.item);
+        const score = (items.length - missing.length) / items.length;
+        return { pass: missing.length === 0, score, reason: missing.length ? `missing: ${missing.join(', ')}` : 'all items present' };
+    - type: llm-rubric
+      metric: tone
+      threshold: 1
+      value: file://../rubrics/tone.txt
 tests:
-  - description: "late-delivery-01: baseline late delivery"
-    vars:
-      case_id: late-delivery-01
-      message: "I ordered a phone 10 days ago and it hasn't arrived. The seller isn't responding."
-      expected_category: late_or_no_delivery
+  - path: file://../load_golden.py:create_tests
+    config:
+      split: dev
       reference: "No verified facts are available yet."
-      must_include:
-        - { item: refund, any: ["refund"] }
-        - { item: grievance officer, any: ["grievance officer"] }
-        - { item: National Consumer Helpline, any: ["national consumer helpline", "1915", "consumerhelpline.gov.in"] }
-        - { item: consumer commission, any: ["consumer commission", "e-daakhil", "edaakhil", "consumer forum"] }
-    assert:
-      - type: javascript
-        metric: plumbing
-        value: "output.trim().length > 0"
-      - type: javascript
-        metric: accuracy
-        threshold: 1
-        value: |
-          const cat = context.metadata?.trace?.category;
-          const pass = cat === context.vars.expected_category;
-          return { pass, score: pass ? 1 : 0, reason: `category in trace: ${cat ?? 'none'} (expected ${context.vars.expected_category})` };
-      - type: javascript
-        metric: tool_usage
-        threshold: 1
-        value: |
-          const calls = (context.metadata?.trace?.tools_called || []).map(c => c.name);
-          const pass = calls.includes('lookup_consumer_rights');
-          return { pass, score: pass ? 1 : 0, reason: `tools_called: [${calls.join(', ')}]` };
-      - type: llm-rubric
-        metric: hallucination
-        threshold: 1
-        value: file://../rubrics/hallucination.txt
-      - type: llm-rubric
-        metric: actionability
-        threshold: 1
-        value: file://../rubrics/actionability.txt
-      - type: javascript
-        metric: completeness
-        threshold: 1
-        value: |
-          const text = output.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s  ]+/g, ' ');
-          const items = context.vars.must_include;
-          const missing = items.filter(i => !i.any.some(w => text.includes(w))).map(i => i.item);
-          const score = (items.length - missing.length) / items.length;
-          return { pass: missing.length === 0, score, reason: missing.length ? `missing: ${missing.join(', ')}` : 'all items present' };
-      - type: llm-rubric
-        metric: tone
-        threshold: 1
-        value: file://../rubrics/tone.txt
