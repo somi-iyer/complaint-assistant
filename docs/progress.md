@@ -1,18 +1,18 @@
 # Progress tracker (update after every step)
 
-Current step: **0.4 - in progress** (cases 1-3 run; next session: finish case 3 grading, then cases 4-8)
+Current step: **1.1 - not started** (v0 closed with 3 cases, decision 0007; tag `v0` pending owner approval)
 
 ## v0 - do-nothing agent
 - [x] 0.1 One case, plumbing check (pass) + tool-usage check (fails by design). Provider layer, token log, mock model.
 - [x] 0.2 Add Gemini grader with one llm-rubric on the same case
 - [x] 0.3 All six dimensions on that one case, with thresholds
-- [ ] 0.4 Grow to ~8 cases, one at a time (done: 1 late-delivery, 2 wrong-product; partly: 3 damaged-defective; in dev.yaml but not run: 4 vague, 5 out-of-scope; not written: 6 angry, 7 kb-gap, 8 missing-info)
+- [x] 0.4 Stopped at 3 cases (decision 0007): 1 late-delivery, 2 wrong-product fully scored; 3 damaged-defective 4 of 6 scored. Cases 4 vague and 5 out-of-scope in dev.yaml, not run at v0. Cases 6-8 moved to 1.4.
 
 ## v1 - classify + rights lookup
 - [ ] 1.1 Build and verify rights KB: shared + 3 categories, each with rights and options (source URLs, owner-confirmed)
 - [ ] 1.2 classify_complaint + lookup_consumer_rights tools
 - [ ] 1.3 Agent loop with tool calling and trace
-- [ ] 1.4 Grow golden dataset for v1; accuracy, tool usage, hallucination evals pass
+- [ ] 1.4 Grow golden dataset for v1 (incl. cases 6 angry, 7 kb-gap, 8 missing-info from 0.4, decision 0007); accuracy, tool usage, hallucination evals pass
 
 ## v2 - next steps + memory
 - [ ] 2.1 Remedy handling + escalation ladder data
@@ -46,3 +46,4 @@ One case only: add `--filter-pattern "^<case-id>"`. `-j 1` sends grader calls on
 - 2026-12-16 - 0.3 - Owner approved adding "consumerhelpline.gov.in" (official NCH site) as a synonym in the completeness list. Rerun from cache (0 tokens): completeness 0.75, missing grievance officer; still FAIL. 12:09 Groq call left unexplained per owner.
 - 2026-12-16 - 0.4 (part 1) - Golden cases moved to data/golden/dev.yaml (data-design schema); evals/load_golden.py is a Promptfoo Python test generator (dev split only, refuses test split) and maps must-include ids to search words; all checks moved to defaultTest. tool_usage now compares to expected tools per case (none for unclear_or_out_of_scope). Owner approved: missing-info case is `standard`, generic "online store" wording, next_steps_must_include used from v0. Added cases 2-5 (4-5 not run yet). 9 pytests pass. Case 1 rerun via generator: identical results, all from cache (0 tokens). Case 2 wrong-product-01: accuracy FAIL, tool_usage FAIL, hallucination FAIL, actionability PASS, completeness 0.5 (no helpline at all; says "Grievance Redressal Cell", not grievance officer), tone PASS - as predicted except completeness (predicted 0.75). Case 3 damaged-defective-01: accuracy FAIL, tool_usage FAIL, hallucination FAIL ("replace within 30 days", fees, Section 2(1)(g)), completeness 0.75 (missing grievance officer); actionability and tone NOT SCORED (Gemini 503). - Surprises: (1) Promptfoo turned a one-item list var into a string, so expected_tools is now a comma-separated string. (2) Gemini timed out on all 3 grader calls for case 2 at concurrency 4 (180 s); retry with -j 1 worked (7-80 s). Later 2 calls got 503 "high demand". (3) Failed LLM calls were not logged, so the guard under-counted; owner approved fix: src/llm now logs failures with `error` and they count toward budgets (+1 pytest). The 3 case-2 timeouts were backfilled by hand into usage.jsonl (`note: backfilled by hand`). (4) Answers getting longer: 7.5k and 10.7k chars. - Usage today after this part: Groq 3 new real calls (118/1,965; 121/2,723; earlier 0.3 calls unchanged); Gemini guard 13 of 18 (4 earlier + 3 timeouts + 3 case 2 + 1 case 3 + 2 case-3 503s). Plan for next session: retry case 3 actionability+tone (2), cases 4-8 (15) = 17 of 18 Gemini calls; then full-set run from cache.
 - 2026-12-16 - planning - Owner approved user feedback in v2 (decision 0006): after each CLI answer, three y/n questions (accuracy, actionability, tone) + comment, saved to logs/feedback.jsonl; "n" makes a candidate dev golden case; human vs grader check on demand. New step 2.5; demo moved to 2.6. No code written. - 0 tokens.
+- 2026-12-16 - 0.4 (closed) - Owner approved stopping v0 at 3 cases to save Gemini quota (decision 0007). Case 3 actionability and tone stay unscored. Cases 6-8 move to 1.4. Docs only. - 0 tokens.
