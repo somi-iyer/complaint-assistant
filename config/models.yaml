@@ -5,8 +5,8 @@ agent:
   model: groq/openai/gpt-oss-120b   # confirmed via Groq /models 2026-12-16 (llama-3.3-70b shut down 2026-08-16)
   temperature: 0
 grader:
-  model: gemini/TODO-confirm-in-ai-studio  # used from Step 0.2 onward; keep a different family from the agent
-  temperature: 0
+  model: gemini/gemini-3.8-flash  # stable + free per AI Studio pricing page, listed for key 2026-12-16; different family from agent
+  temperature: null   # gemini-3.8-flash rejects temperature (LiteLLM UnsupportedParamsError); null = not sent
 fallback:
   model: ""                              # optional: another free provider, used only if the agent quota is exhausted
 # 'mock' is a valid model value for zero-token plumbing tests. Override per run with AGENT_MODEL / GRADER_MODEL env vars.

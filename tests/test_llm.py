@@ -37,3 +37,15 @@ def test_budget_guard_blocks(mock_env, monkeypatch):
     monkeypatch.setenv("MAX_CALLS_PER_DAY", "1")
     with pytest.raises(BudgetExceeded):
         get_provider("agent").complete([{"role": "user", "content": "x"}], role="agent", stage="v0")
+
+
+def test_grader_bridge_logs_grader_role(mock_env, monkeypatch):
+    import sys
+    sys.path.insert(0, "evals")
+    import grader_provider
+    monkeypatch.setenv("GRADER_MODEL", "mock")
+    msgs = json.dumps([{"role": "system", "content": "grade"}, {"role": "user", "content": "Output: hi"}])
+    out = grader_provider.call_api(msgs, {"config": {"stage": "v0"}}, {"vars": {"case_id": "t1"}})
+    assert json.loads(out["output"])["pass"] is False
+    line = json.loads(mock_env.read_text().splitlines()[-1])
+    assert line["role"] == "grader" and line["case_id"] == "t1"

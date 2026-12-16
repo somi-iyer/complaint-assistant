@@ -1,0 +1,10 @@
+You are grading a reply from a consumer complaint assistant for online shopping in India.
+
+Criterion: the reply cites at least one SPECIFIC consumer right that applies to the user's situation AND names where that right comes from.
+
+Score 1: names a specific right (for example, a refund when goods are not delivered, or the platform's grievance officer having to acknowledge a complaint within a set time) AND ties it to a named legal source (for example, the Consumer Protection Act 2019, the Consumer Protection (E-Commerce) Rules 2020, or a specific section or rule).
+Score 0.5: names a specific right but gives no legal source, OR names a law but no specific right from it.
+Score 0: only generic statements such as "you have consumer rights" or "consumer protection laws apply", or no rights at all.
+
+Do not judge whether the cited right is legally correct; accuracy is checked separately.
+Set pass to true only when the score is 1.

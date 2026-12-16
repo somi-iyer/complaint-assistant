@@ -22,8 +22,8 @@ class LLMResponse:
 
 
 class LLMProvider(ABC):
-    def __init__(self, model: str, temperature: float = 0):
-        self.model, self.temperature = model, temperature
+    def __init__(self, model: str, temperature: float | None = 0, role: str = "agent"):
+        self.model, self.temperature, self.role = model, temperature, role
 
     def complete(self, messages, tools=None, *, role, stage, case_id=None) -> LLMResponse:
         check_budget()
@@ -44,7 +44,10 @@ class LLMProvider(ABC):
 class MockProvider(LLMProvider):
     def _call(self, messages, tools):
         prompt_words = sum(len(str(m["content"]).split()) for m in messages)
-        text = "[mock] Sorry to hear about your order. Please contact the seller."
+        if self.role == "grader":
+            text = '{"reason": "[mock] grader always fails", "score": 0, "pass": false}'
+        else:
+            text = "[mock] Sorry to hear about your order. Please contact the seller."
         return LLMResponse(text, "mock", prompt_words, len(text.split()))
 
 
@@ -53,7 +56,9 @@ class LiteLLMProvider(LLMProvider):
         import litellm
 
         kwargs = {"tools": tools} if tools else {}
-        r = litellm.completion(model=self.model, messages=messages, temperature=self.temperature, **kwargs)
+        if self.temperature is not None:
+            kwargs["temperature"] = self.temperature
+        r = litellm.completion(model=self.model, messages=messages, **kwargs)
         msg = r.choices[0].message
         return LLMResponse(
             text=msg.content or "",
@@ -67,4 +72,4 @@ class LiteLLMProvider(LLMProvider):
 def get_provider(role: str) -> LLMProvider:
     s = model_settings(role)
     cls = MockProvider if s["model"] == "mock" else LiteLLMProvider
-    return cls(s["model"], s.get("temperature", 0))
+    return cls(s["model"], s.get("temperature", 0), role)

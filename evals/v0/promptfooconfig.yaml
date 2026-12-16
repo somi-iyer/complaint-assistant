@@ -1,4 +1,4 @@
-# v0 - do-nothing agent. Step 0.1: one case, plumbing (should pass) + tool usage (fails by design).
+# v0 - do-nothing agent. One case: plumbing (should pass), tool usage and rubric (fail by design).
 description: v0 do-nothing agent
 prompts:
   - "{{message}}"
@@ -22,3 +22,12 @@ tests:
           const calls = (context.metadata?.trace?.tools_called || []).map(c => c.name);
           const pass = calls.includes('lookup_consumer_rights');
           return { pass, score: pass ? 1 : 0, reason: `tools_called: [${calls.join(', ')}]` };
+      - type: llm-rubric
+        metric: cites_specific_right
+        value: file://../rubrics/cites_specific_right.txt
+        threshold: 1
+        provider:
+          id: file://../grader_provider.py
+          label: grader
+          config:
+            stage: v0
