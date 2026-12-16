@@ -1,0 +1,56 @@
+"""v1 agent: tool-calling loop (classify_complaint, then lookup_consumer_rights); answers only from the rights KB."""
+import json
+
+from src.llm import get_provider
+from src.tools import TOOL_SCHEMAS, run_tool
+
+MAX_LLM_CALLS = 4
+
+SYSTEM_PROMPT = """You help consumers in India with complaints about online shopping.
+
+Steps:
+1. Call classify_complaint once with the best category: late_or_no_delivery, wrong_product, damaged_or_defective, or unclear_or_out_of_scope (vague, or not an online-shopping complaint). Add secondary_category only if a second problem is clearly stated.
+2. If the category is not unclear_or_out_of_scope, call lookup_consumer_rights with that category.
+3. Answer the user in plain, calm language.
+
+Rules:
+- State rights, remedies, time limits and contacts ONLY if they appear in the lookup result. Name the source (rule or section) given there.
+- If the user asks something the lookup result does not cover (for example compensation amounts, fees or exact refund days), say you do not have verified information on it.
+- For unclear_or_out_of_scope: do not give legal information; ask what went wrong with the order, or say this assistant only covers online-shopping complaints in India.
+- Keep the answer short and practical. End with the disclaimer from the lookup result, or "Educational information, not legal advice." if there was no lookup."""
+
+
+def _call_record(resp):
+    return {"model": resp.model, "input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens,
+            "latency_ms": resp.latency_ms, "cached": resp.cached}
+
+
+def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
+    llm = get_provider("agent")
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message}]
+    trace = {"stage": "v1", "model": llm.model, "category": None, "secondary_category": None,
+             "tools_called": [], "llm_calls": [], "stopped": None}
+    answer = ""
+    for _ in range(MAX_LLM_CALLS):
+        resp = llm.complete(messages, tools=TOOL_SCHEMAS, role="agent", stage="v1", case_id=case_id)
+        trace["llm_calls"].append(_call_record(resp))
+        if not resp.tool_calls:
+            answer, trace["stopped"] = resp.text, "answer"
+            break
+        call = resp.tool_calls[0]  # Groq gpt-oss: no parallel tool calls; handle one per turn
+        name = call["function"]["name"]
+        try:
+            args = json.loads(call["function"].get("arguments") or "{}")
+        except json.JSONDecodeError:
+            args = {}
+        result = run_tool(name, args)
+        trace["tools_called"].append({"name": name, "args": args})
+        if name == "classify_complaint" and result.get("valid"):
+            trace["category"], trace["secondary_category"] = result["category"], result["secondary_category"]
+        clean = {"id": call["id"], "type": "function",
+                 "function": {"name": name, "arguments": call["function"].get("arguments") or "{}"}}
+        messages.append({"role": "assistant", "content": resp.text or None, "tool_calls": [clean]})
+        messages.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(result)})
+    else:
+        trace["stopped"] = "max_llm_calls"
+    return {"answer": answer, "trace": trace}

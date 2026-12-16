@@ -1,4 +1,5 @@
 """Promptfoo test generator: turns golden cases in data/golden/*.yaml into Promptfoo tests for one split."""
+import json
 from pathlib import Path
 
 import yaml
@@ -35,11 +36,23 @@ def to_test(case, reference):
             "case_id": case["id"],
             "message": case["turns"][0]["user"],
             "expected_category": exp["category"],
-            "expected_tools": "" if exp["category"] == "unclear_or_out_of_scope" else "lookup_consumer_rights",
+            "expected_tools": "classify_complaint" if exp["category"] == "unclear_or_out_of_scope"
+            else "classify_complaint,lookup_consumer_rights",
             "reference": reference,
             "must_include": [{"item": i.replace("_", " "), "any": SYNONYMS[i]} for i in items],
         },
     }
+
+
+def kb_reference():
+    """Verified rights KB as plain text: the only facts a v1+ answer may state."""
+    kb = json.loads((ROOT / "data" / "rights_kb.json").read_text(encoding="utf-8"))
+    lines = [f"- {e['title']} ({e['source_name']}): {e['summary']}" for e in kb["shared"] if e["verified"]]
+    for name, cat in kb["categories"].items():
+        lines += [f"- [{name}] {e['title']} ({e['source_name']}): {e['summary']}" for e in cat["rights"] if e["verified"]]
+        lines += [f"- [{name}] remedy {o['remedy']}: {o['note']}" for o in cat["options"] if o["verified"]]
+    lines.append(f"Not covered (known gaps): {', '.join(kb['known_gaps'])}. Disclaimer: {kb['disclaimer']}")
+    return "\n".join(lines)
 
 
 def create_tests(config=None):
@@ -47,4 +60,5 @@ def create_tests(config=None):
     if config.get("split", "dev") == "test":
         raise ValueError("test split is locked; run it only at the end of v2")
     cases = load_cases(config.get("golden_dir"), config.get("split", "dev"))
-    return [to_test(c, config.get("reference", "")) for c in cases]
+    reference = kb_reference() if config.get("reference") == "kb" else config.get("reference", "")
+    return [to_test(c, reference) for c in cases]
