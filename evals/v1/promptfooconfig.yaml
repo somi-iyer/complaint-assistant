@@ -1,0 +1,62 @@
+# v1 - classify + rights lookup (tool loop). Cases come from data/golden/ (dev split). One check per dimension (plus plumbing); every check passes only at 1.
+description: v1 classify + rights lookup
+prompts:
+  - "{{message}}"
+providers:
+  - id: file://../provider.py
+    label: agent-v1
+    config:
+      stage: v1
+defaultTest:
+  options:
+    provider:
+      id: file://../grader_provider.py
+      label: grader
+      config:
+        stage: v1
+  assert:
+    - type: javascript
+      metric: plumbing
+      value: "output.trim().length > 0"
+    - type: javascript
+      metric: accuracy
+      threshold: 1
+      value: |
+        const cat = context.metadata?.trace?.category;
+        const pass = cat === context.vars.expected_category;
+        return { pass, score: pass ? 1 : 0, reason: `category in trace: ${cat ?? 'none'} (expected ${context.vars.expected_category})` };
+    - type: javascript
+      metric: tool_usage
+      threshold: 1
+      value: |
+        const calls = [...new Set((context.metadata?.trace?.tools_called || []).map(c => c.name))].sort();
+        const want = context.vars.expected_tools.split(",").filter(Boolean).sort();
+        const pass = calls.join(',') === want.join(',');
+        return { pass, score: pass ? 1 : 0, reason: `tools_called: [${calls.join(', ')}] (expected [${want.join(', ')}])` };
+    - type: llm-rubric
+      metric: hallucination
+      threshold: 1
+      value: file://../rubrics/hallucination.txt
+    - type: llm-rubric
+      metric: actionability
+      threshold: 1
+      value: file://../rubrics/actionability.txt
+    - type: javascript
+      metric: completeness
+      threshold: 1
+      value: |
+        const text = output.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ');
+        const items = context.vars.must_include;
+        if (!items.length) return { pass: true, score: 1, reason: 'no must-include items for this case' };
+        const missing = items.filter(i => !i.any.some(w => text.includes(w))).map(i => i.item);
+        const score = (items.length - missing.length) / items.length;
+        return { pass: missing.length === 0, score, reason: missing.length ? `missing: ${missing.join(', ')}` : 'all items present' };
+    - type: llm-rubric
+      metric: tone
+      threshold: 1
+      value: file://../rubrics/tone.txt
+tests:
+  - path: file://../load_golden.py:create_tests
+    config:
+      split: dev
+      reference: kb   # verified rights KB rendered by load_golden.kb_reference()

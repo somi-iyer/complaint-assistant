@@ -21,6 +21,11 @@ def test_generator_skips_test_split_and_refuses_it(tmp_path):
         "- {id: b, split: test, why: w, turns: [{user: hi}], expected: {category: wrong_product}}\n")
     tests = create_tests({"golden_dir": str(tmp_path), "reference": "r"})
     assert [t["vars"]["case_id"] for t in tests] == ["a"]
-    assert tests[0]["vars"]["expected_tools"] == "" and tests[0]["vars"]["must_include"] == []
+    assert tests[0]["vars"]["expected_tools"] == "classify_complaint" and tests[0]["vars"]["must_include"] == []
     with pytest.raises(ValueError):
         create_tests({"split": "test"})
+
+
+def test_kb_reference_lists_verified_facts():
+    ref = create_tests({"reference": "kb"})[0]["vars"]["reference"]
+    assert "4(5)" in ref and "remedy refund" in ref and "Not covered" in ref

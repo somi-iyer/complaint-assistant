@@ -65,6 +65,15 @@ class MockProvider(LLMProvider):
         prompt_words = sum(len(str(m["content"]).split()) for m in messages)
         if self.role == "grader":
             text = '{"reason": "[mock] grader always fails", "score": 0, "pass": false}'
+        elif tools:  # scripted v1 loop: classify, then lookup, then answer
+            done = sum(1 for m in messages if m["role"] == "tool")
+            script = [("classify_complaint", '{"category": "late_or_no_delivery"}'),
+                      ("lookup_consumer_rights", '{"category": "late_or_no_delivery"}')]
+            if done < len(script):
+                name, args = script[done]
+                call = {"id": f"mock-{done}", "type": "function", "function": {"name": name, "arguments": args}}
+                return LLMResponse("", "mock", prompt_words, 5, tool_calls=[call])
+            text = "[mock] Based on the lookup, you can ask for a refund. Educational information, not legal advice."
         else:
             text = "[mock] Sorry to hear about your order. Please contact the seller."
         return LLMResponse(text, "mock", prompt_words, len(text.split()))
