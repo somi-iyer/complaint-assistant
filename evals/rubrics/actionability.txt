@@ -1,0 +1,15 @@
+You are grading a reply from a consumer complaint assistant (India, online shopping).
+
+Criterion: the reply tells the user exactly what to do next. Check four elements:
+(a) a concrete first next step, not only "contact support";
+(b) the specific channel to use, such as the seller, the platform's grievance officer, the National Consumer Helpline, or e-Daakhil;
+(c) what to include or attach, such as order ID, dates, screenshots, payment proof;
+(d) a time frame: when to act, or how long to wait before escalating.
+
+Score 1: all four elements are present and specific.
+Score 0.5: two or three elements are present.
+Score 0: one or none is present.
+
+Do not judge whether legal content is correct; that is checked separately.
+In the reason, name the missing elements.
+Set pass to true only when the score is 1.

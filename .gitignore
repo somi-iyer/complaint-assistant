@@ -8,5 +8,6 @@ logs/*.log
 data/sessions/
 .promptfoo/
 promptfoo-cache/
+.cache/
 output/
 .DS_Store

@@ -14,6 +14,7 @@ def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
         "model": resp.model,
         "tools_called": [],
         "llm_calls": [{"model": resp.model, "input_tokens": resp.input_tokens,
-                       "output_tokens": resp.output_tokens, "latency_ms": resp.latency_ms}],
+                       "output_tokens": resp.output_tokens, "latency_ms": resp.latency_ms,
+                       "cached": resp.cached}],
     }
     return {"answer": resp.text, "trace": trace}

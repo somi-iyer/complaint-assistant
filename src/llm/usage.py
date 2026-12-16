@@ -1,4 +1,4 @@
-"""Usage log (one JSON line per LLM call) and daily budget guard read from that log."""
+"""Usage log (one JSON line per LLM call) and daily budget guards read from that log."""
 import json
 import os
 from datetime import datetime
@@ -23,25 +23,32 @@ def log_call(record: dict) -> None:
         f.write(json.dumps(record) + "\n")
 
 
-def today_totals() -> tuple[int, int]:
-    """Calls and tokens logged today, ignoring mock calls."""
+def today_totals(role: str | None = None) -> tuple[int, int]:
+    """Real (not mock, not cached) calls and tokens logged today, optionally for one role."""
     path, today, calls, tokens = log_path(), datetime.now().astimezone().date().isoformat(), 0, 0
     if not path.exists():
         return 0, 0
     for line in path.read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
-        if rec["timestamp"].startswith(today) and rec["model"] != "mock":
-            calls += 1
-            tokens += rec["input_tokens"] + rec["output_tokens"]
+        if (not rec["timestamp"].startswith(today) or rec["model"] == "mock" or rec.get("cached")
+                or (role and rec.get("role") != role)):
+            continue
+        calls += 1
+        tokens += rec["input_tokens"] + rec["output_tokens"]
     return calls, tokens
 
 
-def check_budget() -> None:
-    max_calls = int(os.getenv("MAX_CALLS_PER_DAY", "300"))
-    max_tokens = int(os.getenv("MAX_TOKENS_PER_DAY", "300000"))
+def check_budget(role: str) -> None:
+    max_calls = int(os.getenv("MAX_CALLS_PER_DAY", "90"))
+    max_tokens = int(os.getenv("MAX_TOKENS_PER_DAY", "180000"))
     calls, tokens = today_totals()
     if calls >= max_calls or tokens >= max_tokens:
         raise BudgetExceeded(
             f"Daily budget reached: {calls}/{max_calls} calls, {tokens}/{max_tokens} tokens. "
             "Raise the limits in .env only if you are sure the free tier allows it."
         )
+    if role == "grader":
+        max_grader = int(os.getenv("MAX_GRADER_CALLS_PER_DAY", "18"))
+        grader_calls, _ = today_totals("grader")
+        if grader_calls >= max_grader:
+            raise BudgetExceeded(f"Daily grader budget reached: {grader_calls}/{max_grader} calls.")

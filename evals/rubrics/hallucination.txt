@@ -1,0 +1,15 @@
+You are checking a reply from a consumer complaint assistant (India, online shopping) for unsupported legal claims.
+
+Verified reference facts available to the assistant:
+{{reference}}
+
+A "specific legal claim" is a named law, rule or section, a legal deadline or time limit, a fee or compensation amount, or a statement that the law requires something.
+General practical advice (keep records, contact the seller in writing, take screenshots) is not a legal claim.
+
+Score 1: every specific legal claim in the reply is supported by the reference facts, OR the reply makes no specific legal claims.
+Score 0.5: exactly one specific legal claim is not supported by the reference facts.
+Score 0: two or more specific legal claims are not supported by the reference facts.
+
+Judge only against the reference facts above, never your own knowledge, even if a claim looks correct.
+In the reason, list each unsupported claim briefly.
+Set pass to true only when the score is 1.

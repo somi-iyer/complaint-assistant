@@ -20,5 +20,6 @@ def call_api(prompt, options, context):
         "output": result["answer"],
         "tokenUsage": {"total": prompt_t + completion_t, "prompt": prompt_t,
                        "completion": completion_t, "numRequests": len(calls)},
+        "cached": all(c.get("cached") for c in calls),
         "metadata": {"trace": result["trace"]},
     }

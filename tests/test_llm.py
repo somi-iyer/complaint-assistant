@@ -49,3 +49,43 @@ def test_grader_bridge_logs_grader_role(mock_env, monkeypatch):
     assert json.loads(out["output"])["pass"] is False
     line = json.loads(mock_env.read_text().splitlines()[-1])
     assert line["role"] == "grader" and line["case_id"] == "t1"
+
+
+class _CountingProvider:
+    """Builds a fake non-mock provider that counts real calls."""
+
+    @staticmethod
+    def make():
+        from src.llm.provider import LLMProvider, LLMResponse
+
+        class Fake(LLMProvider):
+            calls = 0
+
+            def _call(self, messages, tools):
+                Fake.calls += 1
+                return LLMResponse("hello", self.model, 10, 5)
+
+        return Fake("fake/model", 0, "agent")
+
+
+def test_cache_reuses_response(mock_env, tmp_path, monkeypatch):
+    monkeypatch.setenv("LLM_CACHE_DIR", str(tmp_path / "cache"))
+    p = _CountingProvider.make()
+    msgs = [{"role": "user", "content": "same"}]
+    first = p.complete(msgs, role="agent", stage="v0")
+    second = p.complete(msgs, role="agent", stage="v0")
+    assert type(p).calls == 1 and not first.cached and second.cached and second.text == "hello"
+    lines = [json.loads(l) for l in mock_env.read_text().splitlines()]
+    assert [l["cached"] for l in lines] == [False, True] and lines[1]["input_tokens"] == 0
+
+
+def test_grader_budget_blocks(mock_env, monkeypatch):
+    from datetime import datetime
+    rec = {"timestamp": datetime.now().astimezone().isoformat(), "model": "gemini/x", "role": "grader",
+           "input_tokens": 10, "output_tokens": 10, "cached": False}
+    mock_env.write_text(json.dumps(rec) + "\n")
+    monkeypatch.setenv("MAX_GRADER_CALLS_PER_DAY", "1")
+    from src.llm.usage import check_budget
+    check_budget("agent")
+    with pytest.raises(BudgetExceeded):
+        check_budget("grader")

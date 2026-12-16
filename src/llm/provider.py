@@ -1,14 +1,17 @@
-"""LLMProvider interface with LiteLLM and mock implementations; every call is budget-checked and logged."""
+"""LLMProvider interface with LiteLLM and mock implementations; real calls are cached, budget-checked and logged."""
 import time
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 from dotenv import load_dotenv
 
+from . import cache
 from .config import ROOT, model_settings
 from .usage import check_budget, log_call
 
 load_dotenv(ROOT / ".env")
+
+EXTRA_PARAMS = ("reasoning_effort", "timeout")
 
 
 @dataclass
@@ -19,21 +22,31 @@ class LLMResponse:
     output_tokens: int
     tool_calls: list = field(default_factory=list)
     latency_ms: int = 0
+    cached: bool = False
 
 
 class LLMProvider(ABC):
-    def __init__(self, model: str, temperature: float | None = 0, role: str = "agent"):
+    def __init__(self, model: str, temperature: float | None = 0, role: str = "agent", **params):
         self.model, self.temperature, self.role = model, temperature, role
+        self.params = {k: v for k, v in params.items() if k in EXTRA_PARAMS and v is not None}
 
     def complete(self, messages, tools=None, *, role, stage, case_id=None) -> LLMResponse:
-        check_budget()
-        start = time.perf_counter()
-        resp = self._call(messages, tools)
-        resp.latency_ms = int((time.perf_counter() - start) * 1000)
+        use_cache = cache.enabled() and self.model != "mock"
+        key = cache.make_key(self.model, {"temperature": self.temperature, **self.params}, messages, tools)
+        hit = cache.get(key) if use_cache else None
+        if hit:
+            resp = LLMResponse(**{**hit, "input_tokens": 0, "output_tokens": 0, "latency_ms": 0, "cached": True})
+        else:
+            check_budget(role)
+            start = time.perf_counter()
+            resp = self._call(messages, tools)
+            resp.latency_ms = int((time.perf_counter() - start) * 1000)
+            if use_cache and (resp.text or resp.tool_calls):
+                cache.put(key, asdict(resp))
         log_call({
             "model": resp.model, "role": role, "stage": stage, "case_id": case_id,
             "input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens,
-            "latency_ms": resp.latency_ms,
+            "latency_ms": resp.latency_ms, "cached": resp.cached,
         })
         return resp
 
@@ -55,7 +68,9 @@ class LiteLLMProvider(LLMProvider):
     def _call(self, messages, tools):
         import litellm
 
-        kwargs = {"tools": tools} if tools else {}
+        kwargs = dict(self.params)
+        if tools:
+            kwargs["tools"] = tools
         if self.temperature is not None:
             kwargs["temperature"] = self.temperature
         r = litellm.completion(model=self.model, messages=messages, **kwargs)
@@ -65,11 +80,12 @@ class LiteLLMProvider(LLMProvider):
             model=self.model,
             input_tokens=r.usage.prompt_tokens,
             output_tokens=r.usage.completion_tokens,
-            tool_calls=list(msg.tool_calls or []),
+            tool_calls=[tc.model_dump() for tc in (msg.tool_calls or [])],
         )
 
 
 def get_provider(role: str) -> LLMProvider:
     s = model_settings(role)
     cls = MockProvider if s["model"] == "mock" else LiteLLMProvider
-    return cls(s["model"], s.get("temperature", 0), role)
+    extra = {k: s.get(k) for k in EXTRA_PARAMS}
+    return cls(s["model"], s.get("temperature", 0), role, **extra)
