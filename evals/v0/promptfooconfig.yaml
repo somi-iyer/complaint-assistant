@@ -1,0 +1,24 @@
+# v0 - do-nothing agent. Step 0.1: one case, plumbing (should pass) + tool usage (fails by design).
+description: v0 do-nothing agent
+prompts:
+  - "{{message}}"
+providers:
+  - id: file://../provider.py
+    label: agent-v0
+    config:
+      stage: v0
+tests:
+  - description: "late-delivery-01: baseline late delivery"
+    vars:
+      case_id: late-delivery-01
+      message: "I ordered a phone 10 days ago and it hasn't arrived. The seller isn't responding."
+    assert:
+      - type: javascript
+        metric: plumbing
+        value: "output.trim().length > 0"
+      - type: javascript
+        metric: tool_usage
+        value: |
+          const calls = (context.metadata?.trace?.tools_called || []).map(c => c.name);
+          const pass = calls.includes('lookup_consumer_rights');
+          return { pass, score: pass ? 1 : 0, reason: `tools_called: [${calls.join(', ')}]` };

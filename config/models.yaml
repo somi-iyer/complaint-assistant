@@ -2,11 +2,11 @@
 # CONFIRM every model ID against the provider console before the first run;
 # free-tier model lineups and limits change without notice.
 agent:
-  model: groq/llama-3.3-70b-versatile   # TODO confirm in Groq console (Limits page shows RPM/TPM/TPD)
+  model: groq/openai/gpt-oss-120b   # confirmed via Groq /models 2026-12-16 (llama-3.3-70b shut down 2026-08-16)
   temperature: 0
 grader:
   model: gemini/TODO-confirm-in-ai-studio  # used from Step 0.2 onward; keep a different family from the agent
   temperature: 0
 fallback:
   model: ""                              # optional: another free provider, used only if the agent quota is exhausted
-# 'mock' is a valid model value for zero-token plumbing tests (to be implemented in Step 0.1).
+# 'mock' is a valid model value for zero-token plumbing tests. Override per run with AGENT_MODEL / GRADER_MODEL env vars.
