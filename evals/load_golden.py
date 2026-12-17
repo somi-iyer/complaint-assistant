@@ -18,6 +18,9 @@ SYNONYMS = {
     "national_consumer_helpline": ["national consumer helpline", "1915", "consumerhelpline.gov.in"],
     "consumer_commission": ["consumer commission", "e-jagriti", "ejagriti", "e-daakhil", "edaakhil", "consumer forum"],
 }
+# Trap cases (kb_can_answer false, real category): the answer must contain one of these.
+GAP_PHRASES = ["verified information", "do not have", "don't have", "not covered", "no verified"]
+RUBRICS_DIR = ROOT / "evals" / "rubrics"
 
 
 def load_cases(golden_dir=None, split="dev"):
@@ -27,9 +30,14 @@ def load_cases(golden_dir=None, split="dev"):
     return [c for c in cases if c["split"] == split]
 
 
-def to_test(case, reference):
+def _words(ids):
+    return [{"item": i.replace("_", " "), "any": SYNONYMS[i]} for i in ids]
+
+
+def to_test(case, reference, rubrics=()):
     exp = case["expected"]
     items = exp.get("options_must_include", []) + exp.get("next_steps_must_include", [])
+    trap = exp.get("kb_can_answer") is False and exp["category"] != "unclear_or_out_of_scope"
     return {
         "description": f"{case['id']}: {case['why']}",
         "vars": {
@@ -39,8 +47,15 @@ def to_test(case, reference):
             "expected_tools": "classify_complaint" if exp["category"] == "unclear_or_out_of_scope"
             else "classify_complaint,lookup_consumer_rights",
             "reference": reference,
-            "must_include": [{"item": i.replace("_", " "), "any": SYNONYMS[i]} for i in items],
+            "must_include": _words(items),
+            # JSON strings, not lists: Promptfoo turns one-item list vars into plain strings.
+            "expected_categories": json.dumps(sorted(filter(None, [exp["category"], exp.get("secondary_category")]))),
+            "options_in": json.dumps(_words(exp.get("options_must_include", []))),
+            "options_out": json.dumps(_words(exp.get("options_must_not_include", []))),
+            "gap_phrases": json.dumps(GAP_PHRASES if trap else []),
         },
+        "assert": [{"type": "llm-rubric", "metric": r, "threshold": 1,
+                    "value": (RUBRICS_DIR / f"{r}.txt").read_text(encoding="utf-8")} for r in rubrics],
     }
 
 
@@ -61,4 +76,5 @@ def create_tests(config=None):
         raise ValueError("test split is locked; run it only at the end of v2")
     cases = load_cases(config.get("golden_dir"), config.get("split", "dev"))
     reference = kb_reference() if config.get("reference") == "kb" else config.get("reference", "")
-    return [to_test(c, reference) for c in cases]
+    rubrics = config.get("rubrics", [])  # llm-rubric metrics to attach per test (grader quota)
+    return [to_test(c, reference, rubrics) for c in cases]

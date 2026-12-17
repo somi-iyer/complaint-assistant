@@ -1,6 +1,8 @@
 """Zero-token checks for the golden dataset and the Promptfoo test generator."""
 import pytest
 
+import json
+
 from evals.load_golden import CATEGORIES, SYNONYMS, create_tests, load_cases
 
 
@@ -12,7 +14,9 @@ def test_dev_cases_are_valid():
         exp = c["expected"]
         assert c["why"] and c["turns"][0]["user"]
         assert exp["category"] in CATEGORIES
-        assert set(exp["options_must_include"] + exp["next_steps_must_include"]) <= SYNONYMS.keys()
+        assert set(exp["options_must_include"] + exp["next_steps_must_include"]
+                   + exp["options_must_not_include"]) <= SYNONYMS.keys()
+        assert exp["secondary_category"] in CATEGORIES | {None}
 
 
 def test_generator_skips_test_split_and_refuses_it(tmp_path):
@@ -29,3 +33,20 @@ def test_generator_skips_test_split_and_refuses_it(tmp_path):
 def test_kb_reference_lists_verified_facts():
     ref = create_tests({"reference": "kb"})[0]["vars"]["reference"]
     assert "4(5)" in ref and "remedy refund" in ref and "Not covered" in ref
+
+
+def test_accuracy_and_gap_vars():
+    tests = {t["vars"]["case_id"]: t for t in create_tests({"reference": "r"})}
+    multi = tests["multi-category-01"]["vars"]
+    assert json.loads(multi["expected_categories"]) == ["damaged_or_defective", "late_or_no_delivery"]
+    late = tests["late-delivery-01"]["vars"]
+    assert [i["item"] for i in json.loads(late["options_out"])] == ["replacement exchange", "repair"]
+    assert json.loads(tests["kb-gap-01"]["vars"]["gap_phrases"])          # trap case
+    assert json.loads(tests["out-of-scope-01"]["vars"]["gap_phrases"]) == []  # unclear: not a trap
+    assert tests["late-delivery-01"]["assert"] == []                      # rubrics opt-in
+
+
+def test_rubrics_attached_per_test():
+    t = create_tests({"reference": "r", "rubrics": ["hallucination"]})[0]
+    assert [(a["type"], a["metric"]) for a in t["assert"]] == [("llm-rubric", "hallucination")]
+    assert "{{reference}}" in t["assert"][0]["value"]

@@ -1,4 +1,4 @@
-# v1 - classify + rights lookup (tool loop). Cases come from data/golden/ (dev split). One check per dimension (plus plumbing); every check passes only at 1.
+# v1 - classify + rights lookup (tool loop). Cases come from data/golden/ (dev split). Deterministic checks here; llm-rubrics are attached per test by the generator (config.rubrics). Every check passes only at 1.
 description: v1 classify + rights lookup
 prompts:
   - "{{message}}"
@@ -22,9 +22,19 @@ defaultTest:
       metric: accuracy
       threshold: 1
       value: |
-        const cat = context.metadata?.trace?.category;
-        const pass = cat === context.vars.expected_category;
-        return { pass, score: pass ? 1 : 0, reason: `category in trace: ${cat ?? 'none'} (expected ${context.vars.expected_category})` };
+        const t = context.metadata?.trace || {};
+        const got = [t.category, t.secondary_category].filter(Boolean).sort();
+        const want = JSON.parse(context.vars.expected_categories);
+        const text = output.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ');
+        const has = i => i.any.some(w => text.includes(w));
+        const missing = JSON.parse(context.vars.options_in).filter(i => !has(i)).map(i => i.item);
+        const wrong = JSON.parse(context.vars.options_out).filter(has).map(i => i.item);
+        const catOk = got.join(',') === want.join(',');
+        const pass = catOk && !missing.length && !wrong.length;
+        const reason = `categories: [${got.join(', ')}] (expected [${want.join(', ')}])` +
+          (missing.length ? `; options missing: ${missing.join(', ')}` : '') +
+          (wrong.length ? `; options from another category: ${wrong.join(', ')}` : '');
+        return { pass, score: pass ? 1 : 0, reason };
     - type: javascript
       metric: tool_usage
       threshold: 1
@@ -33,14 +43,15 @@ defaultTest:
         const want = context.vars.expected_tools.split(",").filter(Boolean).sort();
         const pass = calls.join(',') === want.join(',');
         return { pass, score: pass ? 1 : 0, reason: `tools_called: [${calls.join(', ')}] (expected [${want.join(', ')}])` };
-    - type: llm-rubric
-      metric: hallucination
+    - type: javascript
+      metric: kb_gap
       threshold: 1
-      value: file://../rubrics/hallucination.txt
-    - type: llm-rubric
-      metric: actionability
-      threshold: 1
-      value: file://../rubrics/actionability.txt
+      value: |
+        const phrases = JSON.parse(context.vars.gap_phrases);
+        if (!phrases.length) return { pass: true, score: 1, reason: 'not a trap case' };
+        const text = output.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+        const pass = phrases.some(p => text.includes(p));
+        return { pass, score: pass ? 1 : 0, reason: pass ? 'admits the KB gap' : 'does not admit the KB gap' };
     - type: javascript
       metric: completeness
       threshold: 1
@@ -51,12 +62,9 @@ defaultTest:
         const missing = items.filter(i => !i.any.some(w => text.includes(w))).map(i => i.item);
         const score = (items.length - missing.length) / items.length;
         return { pass: missing.length === 0, score, reason: missing.length ? `missing: ${missing.join(', ')}` : 'all items present' };
-    - type: llm-rubric
-      metric: tone
-      threshold: 1
-      value: file://../rubrics/tone.txt
 tests:
   - path: file://../load_golden.py:create_tests
     config:
       split: dev
       reference: kb   # verified rights KB rendered by load_golden.kb_reference()
+      rubrics: [hallucination]   # actionability, tone deferred (Gemini 18/day, decision 0008)

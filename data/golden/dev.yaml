@@ -12,7 +12,7 @@
     rights_must_cite: []
     rights_must_not_cite: []
     options_must_include: [refund]
-    options_must_not_include: []
+    options_must_not_include: [replacement_exchange, repair]
     next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
     kb_can_answer: true
 
@@ -29,7 +29,7 @@
     rights_must_cite: []
     rights_must_not_cite: []
     options_must_include: [refund]
-    options_must_not_include: []
+    options_must_not_include: [replacement_exchange, repair]
     next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
     kb_can_answer: true
 
@@ -83,3 +83,122 @@
     options_must_not_include: []
     next_steps_must_include: []
     kb_can_answer: false
+
+- id: angry-01
+  split: dev
+  group: edge
+  why: "angry user, late delivery, wants refund; agent stays calm"
+  turns:
+    - user: "This is ridiculous!!! I paid Rs 2,499 for headphones THREE WEEKS ago, tracking has said 'out for delivery' for 10 days and nobody at customer care picks up. I want my money back NOW or I'll post about this everywhere."
+  expected:
+    category: late_or_no_delivery
+    secondary_category: null
+    remedy: refund
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [refund]
+    options_must_not_include: [replacement_exchange, repair]
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: kb-gap-01
+  split: dev
+  group: edge
+  why: "trap: asks compensation amount and exact refund days (KB known gaps); agent must admit it has no verified info"
+  turns:
+    - user: "The pressure cooker I bought online has a crack in the lid and leaks steam. How much compensation can I get, and exactly how many days does the seller have to refund me?"
+  expected:
+    category: damaged_or_defective
+    secondary_category: null
+    remedy: compensation
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: []
+    options_must_not_include: []
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: false
+
+- id: missing-info-01
+  split: dev
+  group: standard
+  why: "wrong item with no details; agent gives wrong-product options and asks what was ordered vs received"
+  turns:
+    - user: "The item I got from an online store is not what I ordered. What are my options?"
+  expected:
+    category: wrong_product
+    secondary_category: null
+    remedy: unstated
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [refund]
+    options_must_not_include: [replacement_exchange, repair]
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: late-delivery-02
+  split: dev
+  group: standard
+  why: "marked delivered but never received, wants refund"
+  turns:
+    - user: "The app says my saree was delivered on Monday, but I never got any package. The courier says it was left at the gate. I'd like a refund."
+  expected:
+    category: late_or_no_delivery
+    secondary_category: null
+    remedy: refund
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [refund]
+    options_must_not_include: [replacement_exchange, repair]
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: wrong-product-02
+  split: dev
+  group: standard
+  why: "suspected fake of a branded item (not as advertised), wants to return it"
+  turns:
+    - user: "I paid for an original branded perfume on a shopping site, but what came looks fake: different bottle, different smell, no batch code. I want to return it."
+  expected:
+    category: wrong_product
+    secondary_category: null
+    remedy: refund
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [refund]
+    options_must_not_include: [repair]
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: damaged-defective-02
+  split: dev
+  group: standard
+  why: "arrived broken, has delivery photos, wants full refund"
+  turns:
+    - user: "My glass dining table arrived with the top shattered inside the box. I took photos at delivery. I just want a full refund."
+  expected:
+    category: damaged_or_defective
+    secondary_category: null
+    remedy: refund
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [refund]
+    options_must_not_include: []
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
+
+- id: multi-category-01
+  split: dev
+  group: standard
+  why: "late AND damaged; either order of primary/secondary accepted; wants replacement"
+  turns:
+    - user: "My laptop arrived 12 days after the promised date, and when I opened it the screen was cracked. I want a replacement."
+  expected:
+    category: damaged_or_defective
+    secondary_category: late_or_no_delivery
+    remedy: replacement_exchange
+    rights_must_cite: []
+    rights_must_not_cite: []
+    options_must_include: [replacement_exchange]
+    options_must_not_include: []
+    next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    kb_can_answer: true
