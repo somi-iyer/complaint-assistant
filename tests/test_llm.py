@@ -31,7 +31,7 @@ def test_one_log_line_per_call(mock_env):
 
 def test_budget_guard_blocks(mock_env, monkeypatch):
     from datetime import datetime
-    rec = {"timestamp": datetime.now().astimezone().isoformat(), "model": "groq/x",
+    rec = {"timestamp": datetime.now().astimezone().isoformat(), "model": "groq/x", "role": "agent",
            "input_tokens": 10, "output_tokens": 10}
     mock_env.write_text(json.dumps(rec) + "\n")
     monkeypatch.setenv("MAX_CALLS_PER_DAY", "1")
@@ -89,6 +89,16 @@ def test_grader_budget_blocks(mock_env, monkeypatch):
     check_budget("agent")
     with pytest.raises(BudgetExceeded):
         check_budget("grader")
+
+
+def test_grader_calls_do_not_use_agent_budget(mock_env, monkeypatch):
+    from datetime import datetime
+    rec = {"timestamp": datetime.now().astimezone().isoformat(), "model": "gemini/x", "role": "grader",
+           "input_tokens": 10, "output_tokens": 10, "cached": False}
+    mock_env.write_text(json.dumps(rec) + "\n")
+    monkeypatch.setenv("MAX_CALLS_PER_DAY", "1")
+    from src.llm.usage import check_budget
+    check_budget("agent")
 
 
 def test_failed_call_is_logged_and_counts_toward_grader_budget(mock_env, monkeypatch):

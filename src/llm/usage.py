@@ -43,16 +43,18 @@ def today_totals(role: str | None = None, tz: str | None = None) -> tuple[int, i
 
 
 def check_budget(role: str) -> None:
-    max_calls = int(os.getenv("MAX_CALLS_PER_DAY", "90"))
-    max_tokens = int(os.getenv("MAX_TOKENS_PER_DAY", "180000"))
-    calls, tokens = today_totals()
-    if calls >= max_calls or tokens >= max_tokens:
-        raise BudgetExceeded(
-            f"Daily budget reached: {calls}/{max_calls} calls, {tokens}/{max_tokens} tokens. "
-            "Raise the limits in .env only if you are sure the free tier allows it."
-        )
+    """Agent (Groq) and grader (Gemini) have separate daily budgets, as their free tiers are separate."""
     if role == "grader":
         max_grader = int(os.getenv("MAX_GRADER_CALLS_PER_DAY", "18"))
         grader_calls, _ = today_totals("grader", os.getenv("GRADER_DAY_TZ", "America/Los_Angeles"))
         if grader_calls >= max_grader:
             raise BudgetExceeded(f"Daily grader budget reached: {grader_calls}/{max_grader} calls.")
+        return
+    max_calls = int(os.getenv("MAX_CALLS_PER_DAY", "90"))
+    max_tokens = int(os.getenv("MAX_TOKENS_PER_DAY", "180000"))
+    calls, tokens = today_totals("agent")
+    if calls >= max_calls or tokens >= max_tokens:
+        raise BudgetExceeded(
+            f"Daily agent budget reached: {calls}/{max_calls} calls, {tokens}/{max_tokens} tokens. "
+            "Raise the limits in .env only if you are sure the free tier allows it."
+        )
