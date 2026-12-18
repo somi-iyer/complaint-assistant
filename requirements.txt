@@ -2,3 +2,4 @@ litellm
 python-dotenv
 pyyaml
 pytest
+tzdata

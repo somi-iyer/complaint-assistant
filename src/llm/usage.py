@@ -3,6 +3,7 @@ import json
 import os
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from .config import ROOT
 
@@ -23,15 +24,18 @@ def log_call(record: dict) -> None:
         f.write(json.dumps(record) + "\n")
 
 
-def today_totals(role: str | None = None) -> tuple[int, int]:
-    """Real (not mock, not cached) calls and tokens logged today, optionally for one role."""
-    path, today, calls, tokens = log_path(), datetime.now().astimezone().date().isoformat(), 0, 0
+def today_totals(role: str | None = None, tz: str | None = None) -> tuple[int, int]:
+    """Real (not mock, not cached) calls and tokens logged today, optionally for one role.
+    "Today" is the local date, or the date in time zone `tz` (Gemini's free-tier day ends at midnight Pacific)."""
+    zone = ZoneInfo(tz) if tz else None
+    path, calls, tokens = log_path(), 0, 0
+    today = datetime.now(zone).astimezone(zone).date()
     if not path.exists():
         return 0, 0
     for line in path.read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
-        if (not rec["timestamp"].startswith(today) or rec["model"] == "mock" or rec.get("cached")
-                or (role and rec.get("role") != role)):
+        if (datetime.fromisoformat(rec["timestamp"]).astimezone(zone).date() != today
+                or rec["model"] == "mock" or rec.get("cached") or (role and rec.get("role") != role)):
             continue
         calls += 1
         tokens += rec["input_tokens"] + rec["output_tokens"]
@@ -49,6 +53,6 @@ def check_budget(role: str) -> None:
         )
     if role == "grader":
         max_grader = int(os.getenv("MAX_GRADER_CALLS_PER_DAY", "18"))
-        grader_calls, _ = today_totals("grader")
+        grader_calls, _ = today_totals("grader", os.getenv("GRADER_DAY_TZ", "America/Los_Angeles"))
         if grader_calls >= max_grader:
             raise BudgetExceeded(f"Daily grader budget reached: {grader_calls}/{max_grader} calls.")

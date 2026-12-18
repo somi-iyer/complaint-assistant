@@ -106,3 +106,16 @@ def test_failed_call_is_logged_and_counts_toward_grader_budget(mock_env, monkeyp
     assert line["error"] == "TimeoutError" and line["role"] == "grader"
     with pytest.raises(BudgetExceeded):
         p.complete([{"role": "user", "content": "y"}], role="grader", stage="v0")
+
+
+def test_grader_day_follows_pacific_midnight(mock_env):
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    from src.llm.usage import today_totals
+    ist = timezone(timedelta(hours=5, minutes=30))
+    start_pt = datetime.now(ZoneInfo("America/Los_Angeles")).replace(hour=0, minute=0, second=1, microsecond=0)
+    recs = [{"timestamp": t.astimezone(ist).isoformat(), "model": "gemini/x", "role": "grader",
+             "input_tokens": 1, "output_tokens": 1, "cached": False}
+            for t in (start_pt, start_pt - timedelta(seconds=2))]  # just after / just before Pacific midnight
+    mock_env.write_text("\n".join(json.dumps(r) for r in recs) + "\n")
+    assert today_totals("grader", "America/Los_Angeles")[0] == 1
