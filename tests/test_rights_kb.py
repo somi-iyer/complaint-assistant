@@ -43,5 +43,5 @@ def test_options_use_locked_remedies():
         assert len(remedies) == len(set(remedies)), name
         for o in cat["options"]:
             assert o["remedy"] in REMEDIES, (name, o["remedy"])
-            assert o["note"] and isinstance(o["verified"], bool)
+            assert o["note"] and o["source_name"] and isinstance(o["verified"], bool)
             assert is_official(o["source_url"]), (name, o["remedy"])

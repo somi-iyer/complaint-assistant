@@ -30,9 +30,10 @@ class LLMProvider(ABC):
         self.model, self.temperature, self.role = model, temperature, role
         self.params = {k: v for k, v in params.items() if k in EXTRA_PARAMS and v is not None}
 
-    def complete(self, messages, tools=None, *, role, stage, case_id=None) -> LLMResponse:
+    def complete(self, messages, tools=None, *, role, stage, case_id=None, tool_choice=None) -> LLMResponse:
         use_cache = cache.enabled() and self.model != "mock"
-        key = cache.make_key(self.model, {"temperature": self.temperature, **self.params}, messages, tools)
+        extra = {"tool_choice": tool_choice} if tool_choice else {}
+        key = cache.make_key(self.model, {"temperature": self.temperature, **self.params, **extra}, messages, tools)
         hit = cache.get(key) if use_cache else None
         if hit:
             resp = LLMResponse(**{**hit, "input_tokens": 0, "output_tokens": 0, "latency_ms": 0, "cached": True})
@@ -40,7 +41,7 @@ class LLMProvider(ABC):
             check_budget(role)
             start = time.perf_counter()
             try:
-                resp = self._call(messages, tools)
+                resp = self._call(messages, tools, **extra)
             except Exception as e:  # log failures too: the provider may still count them against its quota
                 log_call({"model": self.model, "role": role, "stage": stage, "case_id": case_id,
                           "input_tokens": 0, "output_tokens": 0, "cached": False,
@@ -57,11 +58,11 @@ class LLMProvider(ABC):
         return resp
 
     @abstractmethod
-    def _call(self, messages, tools) -> LLMResponse: ...
+    def _call(self, messages, tools, tool_choice=None) -> LLMResponse: ...
 
 
 class MockProvider(LLMProvider):
-    def _call(self, messages, tools):
+    def _call(self, messages, tools, tool_choice=None):
         prompt_words = sum(len(str(m["content"]).split()) for m in messages)
         if self.role == "grader":
             text = '{"reason": "[mock] grader always fails", "score": 0, "pass": false}'
@@ -80,12 +81,14 @@ class MockProvider(LLMProvider):
 
 
 class LiteLLMProvider(LLMProvider):
-    def _call(self, messages, tools):
+    def _call(self, messages, tools, tool_choice=None):
         import litellm
 
         kwargs = dict(self.params)
         if tools:
             kwargs["tools"] = tools
+        if tool_choice:
+            kwargs["tool_choice"] = tool_choice
         if self.temperature is not None:
             kwargs["temperature"] = self.temperature
         r = litellm.completion(model=self.model, messages=messages, **kwargs)

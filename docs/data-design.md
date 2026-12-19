@@ -13,7 +13,7 @@ Shape (keep it this simple, no retrieval layer, about 12-15 entries in total):
   "categories": {
     "late_or_no_delivery": {
       "rights":  [ <entry>, ... ],
-      "options": [ {"remedy": "refund", "note": "plain-language condition", "source_url": "...", "verified": false}, ... ]
+      "options": [ {"remedy": "refund", "note": "plain-language condition", "source_name": "...", "source_url": "...", "verified": false}, ... ]
     },
     "wrong_product": { "rights": [], "options": [] },
     "damaged_or_defective": { "rights": [], "options": [] }

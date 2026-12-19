@@ -88,8 +88,8 @@
         }
       ],
       "options": [
-        {"remedy": "refund", "note": "Ask for your money back when delivery is late from the stated schedule (not if the delay was due to force majeure).", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
-        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
+        {"remedy": "refund", "note": "Ask for your money back when delivery is late from the stated schedule (not if the delay was due to force majeure).", "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4)", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
+        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_name": "Consumer Protection Act, 2019, section 39(1)(d)", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
       ]
     },
     "wrong_product": {
@@ -114,8 +114,8 @@
         }
       ],
       "options": [
-        {"remedy": "refund", "note": "Ask for your money back when the item is not what was advertised or agreed.", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
-        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
+        {"remedy": "refund", "note": "Ask for your money back when the item is not what was advertised or agreed.", "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4)", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
+        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_name": "Consumer Protection Act, 2019, section 39(1)(d)", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
       ]
     },
     "damaged_or_defective": {
@@ -140,10 +140,10 @@
         }
       ],
       "options": [
-        {"remedy": "refund", "note": "Ask for your money back for defective, deficient or spurious goods.", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
-        {"remedy": "replacement_exchange", "note": "Ask for a replacement. If the seller refuses, a Consumer Commission can order replacement with new defect-free goods.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true},
-        {"remedy": "repair", "note": "Ask for the defect to be fixed. If the seller refuses, a Consumer Commission can order the defect removed.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true},
-        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
+        {"remedy": "refund", "note": "Ask for your money back for defective, deficient or spurious goods.", "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4)", "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf", "verified": true},
+        {"remedy": "replacement_exchange", "note": "Ask for a replacement. If the seller refuses, a Consumer Commission can order replacement with new defect-free goods.", "source_name": "Consumer Protection Act, 2019, section 39(1)(b)", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true},
+        {"remedy": "repair", "note": "Ask for the defect to be fixed. If the seller refuses, a Consumer Commission can order the defect removed.", "source_name": "Consumer Protection Act, 2019, section 39(1)(a), (f)", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true},
+        {"remedy": "compensation", "note": "Only a Consumer Commission can award compensation, for loss or injury caused by the other side's negligence. The amount is decided by the Commission.", "source_name": "Consumer Protection Act, 2019, section 39(1)(d)", "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf", "verified": true}
       ]
     }
   },

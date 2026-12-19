@@ -65,7 +65,7 @@ def kb_reference():
     lines = [f"- {e['title']} ({e['source_name']}): {e['summary']}" for e in kb["shared"] if e["verified"]]
     for name, cat in kb["categories"].items():
         lines += [f"- [{name}] {e['title']} ({e['source_name']}): {e['summary']}" for e in cat["rights"] if e["verified"]]
-        lines += [f"- [{name}] remedy {o['remedy']}: {o['note']}" for o in cat["options"] if o["verified"]]
+        lines += [f"- [{name}] remedy {o['remedy']} ({o['source_name']}): {o['note']}" for o in cat["options"] if o["verified"]]
     lines.append(f"Not covered (known gaps): {', '.join(kb['known_gaps'])}. Disclaimer: {kb['disclaimer']}")
     return "\n".join(lines)
 
