@@ -8,7 +8,7 @@
 
 ## Agent (`src/agent`)
 - `run_agent(user_message, session_id=None, case_id=None) -> {answer, trace}`.
-- v0: single LLM call, no tools. v1: tool-calling loop (classify, lookup rights). v2: adds next-step tools and memory.
+- v0: single LLM call, no tools. v1: tool-calling loop (classify, lookup rights), then one call for the friendly parts; code inserts the legal facts word for word from the KB (decision 0009). v2: adds next-step tools and memory.
 
 ## Tools (`src/tools`) - all mock, local JSON
 - v1: `classify_complaint(category, secondary_category=None)` (check-and-record: the agent LLM picks the category, the tool validates it against the locked list; no LLM call), `lookup_consumer_rights(category)` (plain dictionary lookup in `data/rights_kb.json`; returns that category's rights and options plus the shared block).

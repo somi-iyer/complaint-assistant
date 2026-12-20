@@ -3,8 +3,9 @@ import json
 
 import pytest
 
-from src.agent.v1 import run_agent
+from src.agent.v1 import DEFAULT_OPENING, run_agent
 from src.llm.provider import LLMResponse, MockProvider
+from src.tools import lookup_consumer_rights
 
 
 @pytest.fixture(autouse=True)
@@ -42,3 +43,63 @@ def test_v1_errors_if_forced_call_is_ignored(monkeypatch):
     monkeypatch.setattr(MockProvider, "_call", lambda self, m, t, tool_choice=None: LLMResponse("hi", "mock", 1, 1))
     with pytest.raises(RuntimeError, match="forced first tool call"):
         run_agent("My phone has not arrived after 10 days.")
+
+
+def _fail_when_forced(message, then):
+    def call(self, messages, tools, tool_choice=None):
+        if tool_choice:
+            raise ValueError(message)
+        return then(self, messages, tools)
+    return call
+
+
+def test_v1_falls_back_when_groq_reports_no_tool_call(monkeypatch):
+    msg = "GroqException - Tool choice is required, but model did not call a tool"
+    monkeypatch.setattr(MockProvider, "_call", _fail_when_forced(msg, MockProvider._call))
+    t = run_agent("My phone has not arrived after 10 days.")["trace"]
+    assert t["forced_call_fallback"] and t["category"] == "late_or_no_delivery"
+
+
+def test_v1_other_errors_are_not_swallowed(monkeypatch):
+    monkeypatch.setattr(MockProvider, "_call", _fail_when_forced("rate limit", MockProvider._call))
+    with pytest.raises(ValueError, match="rate limit"):
+        run_agent("My phone has not arrived after 10 days.")
+
+
+def test_v1_answers_directly_without_lookup(monkeypatch):
+    hi = _fail_when_forced("model did not call a tool", lambda s, m, t: LLMResponse("What went wrong?", "mock", 1, 1))
+    monkeypatch.setattr(MockProvider, "_call", hi)
+    out = run_agent("Help")
+    assert out["answer"] == "What went wrong?" and len(out["trace"]["llm_calls"]) == 1 and out["trace"]["parts"] is None
+
+
+def _answer_with(monkeypatch, parts, message="My phone has not arrived after 10 days."):
+    real = MockProvider._call
+    text = parts if isinstance(parts, str) else json.dumps(parts)
+    monkeypatch.setattr(MockProvider, "_call", lambda self, m, t, tool_choice=None:
+                        real(self, m, t, tool_choice) if t else LLMResponse(text, "mock", 1, 1))
+    return run_agent(message)
+
+
+def test_v1_prints_picked_facts_word_for_word(monkeypatch):
+    out = _answer_with(monkeypatch, {"opening": "Sorry about the 10 day wait, that must be frustrating.", "entries": ["late-take-back-refund", "made-up"],
+                                     "tips": ["Attach the order receipt."], "not_covered": ["the exact compensation amount"]})
+    kb = lookup_consumer_rights("late_or_no_delivery")
+    a = out["answer"]
+    assert a.startswith("Sorry about the 10 day wait, that must be frustrating.") and "Attach the order receipt." in a and "made-up" not in a
+    assert kb["rights"][0]["summary"] in a and kb["rights"][0]["source_name"] in a
+    assert kb["rights"][1]["summary"] not in a  # not picked
+    assert all(o["note"] in a for o in kb["options"])
+    assert "I do not have verified information on the exact compensation amount." in a and a.endswith(f"*{kb['disclaimer']}*")
+
+
+def test_v1_drops_model_text_with_legal_claims_or_new_numbers(monkeypatch):
+    bad = ["The seller must pay you.", "Expect a reply in 7 days.", "Ask for a copy as per the latest rules."]
+    out = _answer_with(monkeypatch, {"opening": "You are entitled to a replacement.", "tips": bad + ["Keep screenshots."]})
+    assert out["answer"].startswith(DEFAULT_OPENING) and "Keep screenshots." in out["answer"]
+    assert not any(b in out["answer"] for b in bad) and len(out["trace"]["dropped_text"]) == 4
+
+
+def test_v1_unreadable_parts_still_give_all_facts(monkeypatch):
+    out = _answer_with(monkeypatch, "not json")
+    assert all(r["summary"] in out["answer"] for r in lookup_consumer_rights("late_or_no_delivery")["rights"])

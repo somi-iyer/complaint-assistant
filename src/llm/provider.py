@@ -74,7 +74,9 @@ class MockProvider(LLMProvider):
                 name, args = script[done]
                 call = {"id": f"mock-{done}", "type": "function", "function": {"name": name, "arguments": args}}
                 return LLMResponse("", "mock", prompt_words, 5, tool_calls=[call])
-            text = "[mock] Based on the lookup, you can ask for a refund. Educational information, not legal advice."
+            text = "[mock] Anything else I can help with?"
+        elif "JSON object" in str(messages[0]["content"]):  # v1 friendly parts
+            text = '{"opening": "[mock] Sorry to hear about your order.", "entries": [], "tips": ["Keep your order receipt."], "not_covered": []}'
         else:
             text = "[mock] Sorry to hear about your order. Please contact the seller."
         return LLMResponse(text, "mock", prompt_words, len(text.split()))

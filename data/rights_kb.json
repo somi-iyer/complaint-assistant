@@ -123,11 +123,20 @@
         {
           "id": "defect-take-back-refund",
           "title": "Defective goods: return and refund",
-          "summary": "If goods are defective, deficient or spurious, the seller (or a platform selling its own stock) cannot refuse to take them back or refuse to refund what you paid. Refusing to take back defective goods and refund within the period on the bill, or within 30 days if none is stated, is an unfair trade practice.",
-          "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4); Consumer Protection Act, 2019, section 2(47)(viii)",
+          "summary": "If goods are defective, deficient or spurious, the seller (or a platform selling its own stock) cannot refuse to take them back or refuse to refund what you paid.",
+          "source_name": "Consumer Protection (E-Commerce) Rules, 2020, Rules 6(3) and 7(4)",
           "source_url": "https://egazette.gov.in/WriteReadData/2020/220661.pdf",
           "verified": true,
-          "last_checked": "2026-12-16"
+          "last_checked": "2026-12-20"
+        },
+        {
+          "id": "defect-refund-period",
+          "title": "Defective goods: refund period",
+          "summary": "Refusing to take back defective goods and refund what you paid within the period stated on the bill, cash memo or receipt, or within 30 days if no period is stated, is an unfair trade practice. The Act does not say from which date the 30 days are counted.",
+          "source_name": "Consumer Protection Act, 2019, section 2(47)(viii)",
+          "source_url": "https://egazette.gov.in/WriteReadData/2019/210422.pdf",
+          "verified": true,
+          "last_checked": "2026-12-20"
         },
         {
           "id": "defect-commission-orders",

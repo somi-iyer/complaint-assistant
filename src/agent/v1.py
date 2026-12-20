@@ -1,10 +1,12 @@
-"""v1 agent: tool-calling loop (classify_complaint, then lookup_consumer_rights); answers only from the rights KB."""
+"""v1 agent: the model classifies, looks up rights and writes the friendly parts; code inserts the legal facts word for word."""
 import json
+import re
 
 from src.llm import get_provider
 from src.tools import TOOL_SCHEMAS, run_tool
 
 MAX_LLM_CALLS = 4
+NO_TOOL_ERROR = "model did not call a tool"  # Groq 400 when a forced tool call is not made
 FIRST_TOOL = "classify_complaint"  # forced on the first call; the prompt alone did not guarantee it
 
 SYSTEM_PROMPT = """You help consumers in India with complaints about online shopping.
@@ -23,24 +25,107 @@ Rules:
 - For unclear_or_out_of_scope: do not give legal information; ask what went wrong with the order, or say this assistant only covers online-shopping complaints in India.
 - Keep the answer short and practical. End with the disclaimer from the lookup result, or "Educational information, not legal advice." if there was no lookup."""
 
+COMPOSE_PROMPT = """You help consumers in India with online-shopping complaints. You get verified facts (JSON) and the consumer's message. The app prints the legal facts itself; you choose which ones apply and write the friendly parts.
+
+Return only a JSON object with these keys:
+- "opening": 1-2 calm, kind sentences showing you understood the problem.
+- "entries": list of ids from "rights" and "shared" that are useful for this complaint.
+- "tips": 2-4 short practical tips (what to write, what proof to keep or attach), specific to this complaint.
+- "not_covered": list of short topics the consumer explicitly asked about that the facts do not answer (for example "the exact compensation amount"). Use [] if there are none.
+
+In "opening" and "tips", never mention laws, rights, deadlines, fees, or what a seller, platform or authority must do, and never promise an outcome."""
+
+# Always shown: the complaint path is useful for every case. Other contact entries appear only if the model picks them.
+CORE_CONTACTS = {"shared-grievance-officer", "shared-national-consumer-helpline", "shared-consumer-commission"}
+CONTACTS = CORE_CONTACTS | {"shared-grievance-copy-2027", "shared-seller-details", "shared-e-jagriti"}
+DEFAULT_OPENING = "I'm sorry about the trouble with your order. Here is what can help."
+LEGAL_TALK = re.compile(r"\b(laws?|rules?|legal\w*|sections?|entitled|rights? to|must(?! be \w+ing\b)|cannot refuse|can't refuse|unfair trade|commission)\b", re.I)
+
 
 def _call_record(resp):
     return {"model": resp.model, "input_tokens": resp.input_tokens, "output_tokens": resp.output_tokens,
             "latency_ms": resp.latency_ms, "cached": resp.cached}
 
 
+def _first_call(llm, messages, **kw):
+    """Force classify_complaint; if Groq reports that the model made no tool call, ask again without forcing."""
+    forced = {"type": "function", "function": {"name": FIRST_TOOL}}
+    try:
+        resp = llm.complete(messages, tools=TOOL_SCHEMAS, tool_choice=forced, **kw)
+    except Exception as e:
+        if NO_TOOL_ERROR not in str(e):
+            raise
+        return llm.complete(messages, tools=TOOL_SCHEMAS, **kw), True
+    if not resp.tool_calls or resp.tool_calls[0]["function"]["name"] != FIRST_TOOL:
+        raise RuntimeError(f"Model ignored the forced first tool call ({FIRST_TOOL}).")
+    return resp, False
+
+
+def _parse_parts(text):
+    """The model's JSON parts; {} if unreadable, so the answer still gets every verified fact."""
+    found = re.search(r"\{.*\}", text, re.S)
+    try:
+        parts = json.loads(found.group()) if found else {}
+    except json.JSONDecodeError:
+        return {}
+    return parts if isinstance(parts, dict) else {}
+
+
+def _strings(value):
+    return [v.strip() for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
+
+
+def _is_safe(text, user_message):
+    """Model-written text may not make legal claims or state numbers the consumer did not give."""
+    return not LEGAL_TALK.search(text) and set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", user_message))
+
+
+def _compose(facts, parts, user_message):
+    """Build the answer; returns (answer, model-written text that was dropped)."""
+    picked, dropped = set(_strings(parts.get("entries"))), []
+    rights = [e for e in facts["rights"] if e["id"] in picked] or facts["rights"]
+    rights += [e for e in facts["shared"] if e["id"] in picked - CONTACTS]
+    contacts = [e for e in facts["shared"] if e["id"] in CORE_CONTACTS | (picked & CONTACTS)]
+
+    opening = parts.get("opening") if isinstance(parts.get("opening"), str) else ""
+    if opening and not _is_safe(opening, user_message):
+        dropped.append(opening)
+        opening = ""
+    tips = _strings(parts.get("tips"))
+    dropped += [t for t in tips if not _is_safe(t, user_message)]
+    tips = [t for t in tips if t not in dropped]
+
+    def fact(title, text, source):
+        return f"**{title}:** {text} *(Source: {source})*"
+
+    blocks = [opening.strip() or DEFAULT_OPENING,
+              "**Your rights**\n" + "\n".join("- " + fact(e["title"], e["summary"], e["source_name"]) for e in rights),
+              "**What you can ask for**\n" + "\n".join(
+                  "- " + fact(o["remedy"].replace("_", " or ").capitalize(), o["note"], o["source_name"]) for o in facts["options"]),
+              "**Who to contact**\n" + "\n".join(
+                  f"{n}. " + fact(e["title"], e["summary"], e["source_name"]) for n, e in enumerate(contacts, 1))]
+    if tips:
+        blocks.append("**Practical tips**\n" + "\n".join(f"- {t}" for t in tips))
+    gaps = _strings(parts.get("not_covered"))
+    if gaps:
+        blocks.append("\n".join(f"I do not have verified information on {g.rstrip('.')}." for g in gaps))
+    blocks.append(f"*{facts['disclaimer']}*")
+    return "\n\n".join(blocks), dropped
+
+
 def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
     llm = get_provider("agent")
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message}]
     trace = {"stage": "v1", "model": llm.model, "category": None, "secondary_category": None,
-             "tools_called": [], "llm_calls": [], "stopped": None}
-    answer = ""
+             "tools_called": [], "llm_calls": [], "stopped": None,
+             "forced_call_fallback": False, "parts": None, "dropped_text": []}
+    kw = {"role": "agent", "stage": "v1", "case_id": case_id}
+    answer, facts = "", None
     for turn in range(MAX_LLM_CALLS):
-        forced = {"type": "function", "function": {"name": FIRST_TOOL}} if turn == 0 else None
-        resp = llm.complete(messages, tools=TOOL_SCHEMAS, role="agent", stage="v1", case_id=case_id,
-                            tool_choice=forced)
-        if forced and (not resp.tool_calls or resp.tool_calls[0]["function"]["name"] != FIRST_TOOL):
-            raise RuntimeError(f"Model ignored the forced first tool call ({FIRST_TOOL}).")
+        if turn == 0:
+            resp, trace["forced_call_fallback"] = _first_call(llm, messages, **kw)
+        else:
+            resp = llm.complete(messages, tools=TOOL_SCHEMAS, **kw)
         trace["llm_calls"].append(_call_record(resp))
         if not resp.tool_calls:
             answer, trace["stopped"] = resp.text, "answer"
@@ -55,10 +140,19 @@ def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
         trace["tools_called"].append({"name": name, "args": args})
         if name == "classify_complaint" and result.get("valid"):
             trace["category"], trace["secondary_category"] = result["category"], result["secondary_category"]
+        if name == "lookup_consumer_rights" and result.get("found"):
+            facts, trace["stopped"] = result, "answer"
+            break
         clean = {"id": call["id"], "type": "function",
                  "function": {"name": name, "arguments": call["function"].get("arguments") or "{}"}}
         messages.append({"role": "assistant", "content": resp.text or None, "tool_calls": [clean]})
         messages.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(result)})
     else:
         trace["stopped"] = "max_llm_calls"
+    if facts:
+        content = f"Verified facts:\n{json.dumps(facts)}\n\nConsumer's message:\n{user_message}"
+        resp = llm.complete([{"role": "system", "content": COMPOSE_PROMPT}, {"role": "user", "content": content}], **kw)
+        trace["llm_calls"].append(_call_record(resp))
+        trace["parts"] = _parse_parts(resp.text)
+        answer, trace["dropped_text"] = _compose(facts, trace["parts"], user_message)
     return {"answer": answer, "trace": trace}
