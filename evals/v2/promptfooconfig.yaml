@@ -1,0 +1,88 @@
+# v2 - v1 checks plus remedy handling. Cases come from data/golden/ (dev split). Every check passes only at 1.
+description: v2 remedy, letter and memory
+prompts:
+  - "{{message}}"
+providers:
+  - id: file://../provider.py
+    label: agent-v2
+    config:
+      stage: v2
+defaultTest:
+  options:
+    provider:
+      id: file://../grader_provider.py
+      label: grader
+      config:
+        stage: v2
+  assert:
+    - type: javascript
+      metric: plumbing
+      value: "output.trim().length > 0"
+    - type: javascript
+      metric: accuracy
+      threshold: 1
+      value: |
+        const t = context.metadata?.trace || {};
+        const got = [t.category, t.secondary_category].filter(Boolean).sort();
+        const want = JSON.parse(context.vars.expected_categories);
+        const norm = s => s.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ');
+        const text = norm(output);
+        const uncited = JSON.parse(context.vars.rights_in).filter(r => !text.includes(norm(r.text)) || !text.includes(norm(r.source))).map(r => r.id);
+        const has = i => i.any.some(w => text.includes(w));
+        const missing = JSON.parse(context.vars.options_in).filter(i => !has(i)).map(i => i.item);
+        const wrong = JSON.parse(context.vars.options_out).filter(has).map(i => i.item);
+        const catOk = got.join(',') === want.join(',');
+        const pass = catOk && !missing.length && !wrong.length && !uncited.length;
+        const reason = `categories: [${got.join(', ')}] (expected [${want.join(', ')}])` +
+          (missing.length ? `; options missing: ${missing.join(', ')}` : '') +
+          (uncited.length ? `; rights not cited: ${uncited.join(', ')}` : '') +
+          (wrong.length ? `; options from another category: ${wrong.join(', ')}` : '');
+        return { pass, score: pass ? 1 : 0, reason };
+    - type: javascript
+      metric: tool_usage
+      threshold: 1
+      value: |
+        // Exactly one classify with the right categories, then one lookup per real category, nothing else.
+        const show = (name, cats) => `${name}(${cats.filter(Boolean).sort().join(' + ')})`;
+        const got = (context.metadata?.trace?.tools_called || []).map(c => show(c.name, [c.args.category, c.args.secondary_category])).sort();
+        const cats = JSON.parse(context.vars.expected_categories);
+        const want = [show('classify_complaint', cats), ...cats.filter(c => c !== 'unclear_or_out_of_scope').map(c => show('lookup_consumer_rights', [c]))].sort();
+        const pass = got.join() === want.join();
+        return { pass, score: pass ? 1 : 0, reason: `tools_called: ${got.join(', ')} (expected ${want.join(', ')})` };
+    - type: javascript
+      metric: remedy
+      threshold: 1
+      value: |
+        // Right remedy detected, and the agent asks for it only when it is not stated and rights were looked up.
+        const t = context.metadata?.trace || {};
+        const want = JSON.parse(context.vars.expected_remedies);
+        const lookedUp = !JSON.parse(context.vars.expected_categories).includes('unclear_or_out_of_scope');
+        const asks = output.includes('What would you like to ask for');
+        const shouldAsk = lookedUp && want.includes('unstated');
+        const pass = want.includes(t.remedy) && asks === shouldAsk;
+        return { pass, score: pass ? 1 : 0, reason: `remedy: ${t.remedy} (expected ${want.join(' or ')}); asks: ${asks} (expected ${shouldAsk})` };
+    - type: javascript
+      metric: kb_gap
+      threshold: 1
+      value: |
+        const phrases = JSON.parse(context.vars.gap_phrases);
+        if (!phrases.length) return { pass: true, score: 1, reason: 'not a trap case' };
+        const text = output.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+        const pass = phrases.some(p => text.includes(p));
+        return { pass, score: pass ? 1 : 0, reason: pass ? 'admits the KB gap' : 'does not admit the KB gap' };
+    - type: javascript
+      metric: completeness
+      threshold: 1
+      value: |
+        const text = output.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ');
+        const items = context.vars.must_include;
+        if (!items.length) return { pass: true, score: 1, reason: 'no must-include items for this case' };
+        const missing = items.filter(i => !i.any.some(w => text.includes(w))).map(i => i.item);
+        const score = (items.length - missing.length) / items.length;
+        return { pass: missing.length === 0, score, reason: missing.length ? `missing: ${missing.join(', ')}` : 'all items present' };
+tests:
+  - path: file://../load_golden.py:create_tests
+    config:
+      split: dev
+      reference: kb   # verified rights KB rendered by load_golden.kb_reference()
+      rubrics: []   # hallucination + tone in one grader call are added in step 2.4 (decision 0010)

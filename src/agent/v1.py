@@ -92,14 +92,15 @@ def _look_up_other_category(result, trace):
     return sorted(results.values(), key=lambda r: r["category"] != trace["category"])
 
 
-def _compose(lookups, parts, user_message):
-    """Build the answer; returns (answer, model-written text that was dropped)."""
+def compose(lookups, parts, user_message, first_remedy=None, notice="", question=""):
+    """Build the answer; returns (answer, model-written text that was dropped). The last three are used from v2."""
     facts = lookups[0]  # shared entries and disclaimer are the same in every lookup
     picked, dropped = set(_strings(parts.get("entries"))), []
     rights, options = [], []
     for result in lookups:  # every category keeps at least one right, even if the model picked none
         rights += [e for e in result["rights"] if e["id"] in picked] or result["rights"]
         options += [o for o in result["options"] if o not in options]
+    options.sort(key=lambda o: o["remedy"] != first_remedy)  # stable: no change when first_remedy is None
     rights += [e for e in facts["shared"] if e["id"] in picked - CONTACTS]
     contacts = [e for e in facts["shared"] if e["id"] in CORE_CONTACTS | (picked & CONTACTS)]
 
@@ -116,6 +117,7 @@ def _compose(lookups, parts, user_message):
 
     blocks = [opening.strip() or DEFAULT_OPENING,
               "**Your rights**\n" + "\n".join("- " + fact(e["title"], e["summary"], e["source_name"]) for e in rights),
+              *([notice] if notice else []),
               "**What you can ask for**\n" + "\n".join(
                   "- " + fact(o["remedy"].replace("_", " or ").capitalize(), o["note"], o["source_name"]) for o in options),
               "**Who to contact**\n" + "\n".join(
@@ -125,17 +127,19 @@ def _compose(lookups, parts, user_message):
     gaps = _strings(parts.get("not_covered"))
     if gaps:
         blocks.append("\n".join(f"I do not have verified information on {g.rstrip('.')}." for g in gaps))
+    if question:
+        blocks.append(question)
     blocks.append(f"*{facts['disclaimer']}*")
     return "\n\n".join(blocks), dropped
 
 
-def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
-    llm = get_provider("agent")
+def classify_and_look_up(llm, user_message, stage, case_id=None):
+    """Tool loop; returns (answer or "", lookup results, trace). There is an answer only if no rights were looked up."""
     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_message}]
-    trace = {"stage": "v1", "model": llm.model, "category": None, "secondary_category": None,
+    trace = {"stage": stage, "model": llm.model, "category": None, "secondary_category": None,
              "tools_called": [], "llm_calls": [], "stopped": None,
              "forced_call_fallback": False, "parts": None, "dropped_text": []}
-    kw = {"role": "agent", "stage": "v1", "case_id": case_id}
+    kw = {"role": "agent", "stage": stage, "case_id": case_id}
     answer, lookups = "", []
     for turn in range(MAX_LLM_CALLS):
         if turn == 0:
@@ -165,11 +169,24 @@ def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
         messages.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(result)})
     else:
         trace["stopped"] = "max_llm_calls"
+    return answer, lookups, trace
+
+
+def write_parts(llm, prompt, lookups, user_message, trace, case_id=None):
+    """One model call for the friendly parts (JSON); recorded in the trace."""
+    facts = lookups[0] if len(lookups) == 1 else lookups
+    content = f"Verified facts:\n{json.dumps(facts)}\n\nConsumer's message:\n{user_message}"
+    resp = llm.complete([{"role": "system", "content": prompt}, {"role": "user", "content": content}],
+                        role="agent", stage=trace["stage"], case_id=case_id)
+    trace["llm_calls"].append(_call_record(resp))
+    trace["parts"] = _parse_parts(resp.text)
+    return trace["parts"]
+
+
+def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
+    llm = get_provider("agent")
+    answer, lookups, trace = classify_and_look_up(llm, user_message, "v1", case_id)
     if lookups:
-        facts = lookups[0] if len(lookups) == 1 else lookups
-        content = f"Verified facts:\n{json.dumps(facts)}\n\nConsumer's message:\n{user_message}"
-        resp = llm.complete([{"role": "system", "content": COMPOSE_PROMPT}, {"role": "user", "content": content}], **kw)
-        trace["llm_calls"].append(_call_record(resp))
-        trace["parts"] = _parse_parts(resp.text)
-        answer, trace["dropped_text"] = _compose(lookups, trace["parts"], user_message)
+        parts = write_parts(llm, COMPOSE_PROMPT, lookups, user_message, trace, case_id)
+        answer, trace["dropped_text"] = compose(lookups, parts, user_message)
     return {"answer": answer, "trace": trace}

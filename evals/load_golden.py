@@ -41,6 +41,10 @@ def _rights(ids):
     return [{"id": i, "text": rights[i]["summary"], "source": rights[i]["source_name"]} for i in ids]
 
 
+def _as_list(value):
+    return value if isinstance(value, list) else [value]
+
+
 def to_test(case, reference, rubrics=()):
     exp = case["expected"]
     items = exp.get("options_must_include", []) + exp.get("next_steps_must_include", [])
@@ -60,6 +64,7 @@ def to_test(case, reference, rubrics=()):
             "options_in": json.dumps(_words(exp.get("options_must_include", []))),
             "options_out": json.dumps(_words(exp.get("options_must_not_include", []))),
             "rights_in": json.dumps(_rights(exp.get("rights_must_cite", []))),
+            "expected_remedies": json.dumps(_as_list(exp.get("remedy", "unstated"))),  # any one of them is correct
             "gap_phrases": json.dumps(GAP_PHRASES if trap else []),
         },
         "assert": [{"type": "llm-rubric", "metric": r, "threshold": 1,

@@ -44,7 +44,9 @@ def test_accuracy_and_gap_vars():
     assert json.loads(multi["expected_categories"]) == ["damaged_or_defective", "late_or_no_delivery"]
     assert [r["id"] for r in json.loads(multi["rights_in"])] == ["defect-take-back-refund", "late-take-back-refund"]
     assert all(r["text"] and r["source"] for r in json.loads(multi["rights_in"]))
+    assert json.loads(tests["kb-gap-01"]["vars"]["expected_remedies"]) == ["compensation", "refund"]
     late = tests["late-delivery-01"]["vars"]
+    assert json.loads(late["expected_remedies"]) == ["unstated"]
     assert [i["item"] for i in json.loads(late["options_out"])] == ["replacement exchange", "repair"]
     assert json.loads(tests["kb-gap-01"]["vars"]["gap_phrases"])          # trap case
     assert json.loads(tests["out-of-scope-01"]["vars"]["gap_phrases"]) == []  # unclear: not a trap

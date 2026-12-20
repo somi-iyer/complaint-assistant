@@ -55,7 +55,7 @@ Rules:
   expected:
     category: late_or_no_delivery
     secondary_category: null
-    remedy: unstated    # or refund etc. (used from v2)
+    remedy: unstated    # or refund etc. (used from v2); a list means any one of them is correct
     rights_must_cite: [kb-id-1]
     rights_must_not_cite: []
     options_must_include: [refund]   # remedies the answer should mention for this category
