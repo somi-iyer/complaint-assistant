@@ -6,8 +6,10 @@ import json
 from evals.load_golden import CATEGORIES, SYNONYMS, create_tests, load_cases
 
 
-def test_dev_cases_are_valid():
-    cases = load_cases()
+@pytest.mark.parametrize("split, count", [("dev", 12), ("test", 6)])
+def test_cases_are_valid(split, count):  # structure only: locked test cases are never run here
+    cases = load_cases(split=split)
+    assert len(cases) == count
     ids = [c["id"] for c in cases]
     assert cases and len(ids) == len(set(ids))
     for c in cases:
