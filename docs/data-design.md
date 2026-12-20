@@ -66,4 +66,4 @@ Rules:
 ```
 
 ## Target mix (22: 16 dev, 6 locked test)
-About 13 standard (spread over the categories; vary the remedy wanted and the situation, e.g. seller refused or not responding, described in the user's own words) | about 4 edge (vague, angry, out-of-scope, KB-can't-answer) | 5 multi-turn (v2: 4 dev, 1 test). Test split = 6 cases spread across groups. Status is not a labeled field.
+12 standard (spread over the categories; vary the remedy wanted and the situation, e.g. seller refused or not responding, described in the user's own words) | 5 edge (vague, angry, out-of-scope, KB-can't-answer) | 5 multi-turn (v2: 4 dev, 1 test). Test split = 6 cases spread across groups. Status is not a labeled field.
