@@ -80,10 +80,26 @@ def _is_safe(text, user_message):
     return not LEGAL_TALK.search(text) and set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", user_message))
 
 
-def _compose(facts, parts, user_message):
+def _look_up_other_category(result, trace):
+    """Lookup results in category order; code looks up the second recorded category if the model did not."""
+    results = {result["category"]: result}
+    for category in filter(None, (trace["category"], trace["secondary_category"])):
+        if category not in results:
+            extra = run_tool("lookup_consumer_rights", {"category": category})
+            if extra.get("found"):
+                trace["tools_called"].append({"name": "lookup_consumer_rights", "args": {"category": category}})
+                results[category] = extra
+    return sorted(results.values(), key=lambda r: r["category"] != trace["category"])
+
+
+def _compose(lookups, parts, user_message):
     """Build the answer; returns (answer, model-written text that was dropped)."""
+    facts = lookups[0]  # shared entries and disclaimer are the same in every lookup
     picked, dropped = set(_strings(parts.get("entries"))), []
-    rights = [e for e in facts["rights"] if e["id"] in picked] or facts["rights"]
+    rights, options = [], []
+    for result in lookups:  # every category keeps at least one right, even if the model picked none
+        rights += [e for e in result["rights"] if e["id"] in picked] or result["rights"]
+        options += [o for o in result["options"] if o not in options]
     rights += [e for e in facts["shared"] if e["id"] in picked - CONTACTS]
     contacts = [e for e in facts["shared"] if e["id"] in CORE_CONTACTS | (picked & CONTACTS)]
 
@@ -101,7 +117,7 @@ def _compose(facts, parts, user_message):
     blocks = [opening.strip() or DEFAULT_OPENING,
               "**Your rights**\n" + "\n".join("- " + fact(e["title"], e["summary"], e["source_name"]) for e in rights),
               "**What you can ask for**\n" + "\n".join(
-                  "- " + fact(o["remedy"].replace("_", " or ").capitalize(), o["note"], o["source_name"]) for o in facts["options"]),
+                  "- " + fact(o["remedy"].replace("_", " or ").capitalize(), o["note"], o["source_name"]) for o in options),
               "**Who to contact**\n" + "\n".join(
                   f"{n}. " + fact(e["title"], e["summary"], e["source_name"]) for n, e in enumerate(contacts, 1))]
     if tips:
@@ -120,7 +136,7 @@ def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
              "tools_called": [], "llm_calls": [], "stopped": None,
              "forced_call_fallback": False, "parts": None, "dropped_text": []}
     kw = {"role": "agent", "stage": "v1", "case_id": case_id}
-    answer, facts = "", None
+    answer, lookups = "", []
     for turn in range(MAX_LLM_CALLS):
         if turn == 0:
             resp, trace["forced_call_fallback"] = _first_call(llm, messages, **kw)
@@ -141,7 +157,7 @@ def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
         if name == "classify_complaint" and result.get("valid"):
             trace["category"], trace["secondary_category"] = result["category"], result["secondary_category"]
         if name == "lookup_consumer_rights" and result.get("found"):
-            facts, trace["stopped"] = result, "answer"
+            lookups, trace["stopped"] = _look_up_other_category(result, trace), "answer"
             break
         clean = {"id": call["id"], "type": "function",
                  "function": {"name": name, "arguments": call["function"].get("arguments") or "{}"}}
@@ -149,10 +165,11 @@ def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
         messages.append({"role": "tool", "tool_call_id": call["id"], "content": json.dumps(result)})
     else:
         trace["stopped"] = "max_llm_calls"
-    if facts:
+    if lookups:
+        facts = lookups[0] if len(lookups) == 1 else lookups
         content = f"Verified facts:\n{json.dumps(facts)}\n\nConsumer's message:\n{user_message}"
         resp = llm.complete([{"role": "system", "content": COMPOSE_PROMPT}, {"role": "user", "content": content}], **kw)
         trace["llm_calls"].append(_call_record(resp))
         trace["parts"] = _parse_parts(resp.text)
-        answer, trace["dropped_text"] = _compose(facts, trace["parts"], user_message)
+        answer, trace["dropped_text"] = _compose(lookups, trace["parts"], user_message)
     return {"answer": answer, "trace": trace}

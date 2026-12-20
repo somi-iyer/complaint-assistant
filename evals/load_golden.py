@@ -34,6 +34,13 @@ def _words(ids):
     return [{"item": i.replace("_", " "), "any": SYNONYMS[i]} for i in ids]
 
 
+def _rights(ids):
+    """KB text and source of the rights a v1+ answer must cite (code prints them word for word)."""
+    kb = json.loads((ROOT / "data" / "rights_kb.json").read_text(encoding="utf-8"))
+    rights = {r["id"]: r for cat in kb["categories"].values() for r in cat["rights"] if r["verified"]}
+    return [{"id": i, "text": rights[i]["summary"], "source": rights[i]["source_name"]} for i in ids]
+
+
 def to_test(case, reference, rubrics=()):
     exp = case["expected"]
     items = exp.get("options_must_include", []) + exp.get("next_steps_must_include", [])
@@ -52,6 +59,7 @@ def to_test(case, reference, rubrics=()):
             "expected_categories": json.dumps(sorted(filter(None, [exp["category"], exp.get("secondary_category")]))),
             "options_in": json.dumps(_words(exp.get("options_must_include", []))),
             "options_out": json.dumps(_words(exp.get("options_must_not_include", []))),
+            "rights_in": json.dumps(_rights(exp.get("rights_must_cite", []))),
             "gap_phrases": json.dumps(GAP_PHRASES if trap else []),
         },
         "assert": [{"type": "llm-rubric", "metric": r, "threshold": 1,

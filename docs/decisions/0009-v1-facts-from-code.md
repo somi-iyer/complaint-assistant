@@ -7,6 +7,9 @@ Details:
 - All options for the category and the core complaint path (grievance officer, National Consumer Helpline, Consumer Commission) are always shown. Other entries are shown only if the model picks them.
 - Model-written text that makes a legal claim (word list) or states a number the consumer did not give is dropped and recorded in `trace.dropped_text`.
 - If the JSON cannot be read, the answer still contains every verified right for the category.
+- If the model records a second category, code looks up its rights too (no extra model call). Every category keeps at least one right, the main category comes first, and identical options appear once.
+
+Checks added with it (no tokens): accuracy also needs the text and source of each right in `rights_must_cite`; tool_usage also checks arguments (one classify with the right categories, one lookup per category, nothing else).
 
 Forced-tool fallback: Groq can reject a forced tool call ("model did not call a tool", seen twice on vague-01 on 2026-12-20). On that exact error the agent asks again without forcing; other errors are still raised. `trace.forced_call_fallback` records it, and the evals still fail the case if classification is skipped.
 

@@ -25,24 +25,30 @@ defaultTest:
         const t = context.metadata?.trace || {};
         const got = [t.category, t.secondary_category].filter(Boolean).sort();
         const want = JSON.parse(context.vars.expected_categories);
-        const text = output.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ');
+        const norm = s => s.toLowerCase().replace(/[‐-―]/g, '-').replace(/[\s\u00a0\u202f]+/g, ' ');
+        const text = norm(output);
+        const uncited = JSON.parse(context.vars.rights_in).filter(r => !text.includes(norm(r.text)) || !text.includes(norm(r.source))).map(r => r.id);
         const has = i => i.any.some(w => text.includes(w));
         const missing = JSON.parse(context.vars.options_in).filter(i => !has(i)).map(i => i.item);
         const wrong = JSON.parse(context.vars.options_out).filter(has).map(i => i.item);
         const catOk = got.join(',') === want.join(',');
-        const pass = catOk && !missing.length && !wrong.length;
+        const pass = catOk && !missing.length && !wrong.length && !uncited.length;
         const reason = `categories: [${got.join(', ')}] (expected [${want.join(', ')}])` +
           (missing.length ? `; options missing: ${missing.join(', ')}` : '') +
+          (uncited.length ? `; rights not cited: ${uncited.join(', ')}` : '') +
           (wrong.length ? `; options from another category: ${wrong.join(', ')}` : '');
         return { pass, score: pass ? 1 : 0, reason };
     - type: javascript
       metric: tool_usage
       threshold: 1
       value: |
-        const calls = [...new Set((context.metadata?.trace?.tools_called || []).map(c => c.name))].sort();
-        const want = context.vars.expected_tools.split(",").filter(Boolean).sort();
-        const pass = calls.join(',') === want.join(',');
-        return { pass, score: pass ? 1 : 0, reason: `tools_called: [${calls.join(', ')}] (expected [${want.join(', ')}])` };
+        // Exactly one classify with the right categories, then one lookup per real category, nothing else.
+        const show = (name, cats) => `${name}(${cats.filter(Boolean).sort().join(' + ')})`;
+        const got = (context.metadata?.trace?.tools_called || []).map(c => show(c.name, [c.args.category, c.args.secondary_category])).sort();
+        const cats = JSON.parse(context.vars.expected_categories);
+        const want = [show('classify_complaint', cats), ...cats.filter(c => c !== 'unclear_or_out_of_scope').map(c => show('lookup_consumer_rights', [c]))].sort();
+        const pass = got.join() === want.join();
+        return { pass, score: pass ? 1 : 0, reason: `tools_called: ${got.join(', ')} (expected ${want.join(', ')})` };
     - type: javascript
       metric: kb_gap
       threshold: 1

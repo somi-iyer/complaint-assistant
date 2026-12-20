@@ -9,7 +9,7 @@
     category: late_or_no_delivery
     secondary_category: null
     remedy: unstated
-    rights_must_cite: []
+    rights_must_cite: [late-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [refund]
     options_must_not_include: [replacement_exchange, repair]
@@ -26,7 +26,7 @@
     category: wrong_product
     secondary_category: null
     remedy: refund
-    rights_must_cite: []
+    rights_must_cite: [wrong-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [refund]
     options_must_not_include: [replacement_exchange, repair]
@@ -43,7 +43,7 @@
     category: damaged_or_defective
     secondary_category: null
     remedy: replacement_exchange
-    rights_must_cite: []
+    rights_must_cite: [defect-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [replacement_exchange]
     options_must_not_include: []
@@ -94,7 +94,7 @@
     category: late_or_no_delivery
     secondary_category: null
     remedy: refund
-    rights_must_cite: []
+    rights_must_cite: [late-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [refund]
     options_must_not_include: [replacement_exchange, repair]
@@ -111,7 +111,7 @@
     category: damaged_or_defective
     secondary_category: null
     remedy: compensation
-    rights_must_cite: []
+    rights_must_cite: [defect-take-back-refund]
     rights_must_not_cite: []
     options_must_include: []
     options_must_not_include: []
@@ -128,7 +128,7 @@
     category: wrong_product
     secondary_category: null
     remedy: unstated
-    rights_must_cite: []
+    rights_must_cite: [wrong-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [refund]
     options_must_not_include: [replacement_exchange, repair]
@@ -145,7 +145,7 @@
     category: late_or_no_delivery
     secondary_category: null
     remedy: refund
-    rights_must_cite: []
+    rights_must_cite: [late-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [refund]
     options_must_not_include: [replacement_exchange, repair]
@@ -162,7 +162,7 @@
     category: wrong_product
     secondary_category: null
     remedy: refund
-    rights_must_cite: []
+    rights_must_cite: [wrong-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [refund]
     options_must_not_include: [repair]
@@ -179,7 +179,7 @@
     category: damaged_or_defective
     secondary_category: null
     remedy: refund
-    rights_must_cite: []
+    rights_must_cite: [defect-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [refund]
     options_must_not_include: []
@@ -196,7 +196,7 @@
     category: damaged_or_defective
     secondary_category: late_or_no_delivery
     remedy: replacement_exchange
-    rights_must_cite: []
+    rights_must_cite: [defect-take-back-refund, late-take-back-refund]
     rights_must_not_cite: []
     options_must_include: [replacement_exchange]
     options_must_not_include: []

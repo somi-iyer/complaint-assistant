@@ -103,3 +103,23 @@ def test_v1_drops_model_text_with_legal_claims_or_new_numbers(monkeypatch):
 def test_v1_unreadable_parts_still_give_all_facts(monkeypatch):
     out = _answer_with(monkeypatch, "not json")
     assert all(r["summary"] in out["answer"] for r in lookup_consumer_rights("late_or_no_delivery")["rights"])
+
+
+def test_v1_shows_rights_for_both_categories(monkeypatch):
+    real = MockProvider._call
+
+    def two_problems(self, messages, tools, tool_choice=None):
+        resp = real(self, messages, tools, tool_choice)
+        if tool_choice:
+            resp.tool_calls[0]["function"]["arguments"] = json.dumps(
+                {"category": "damaged_or_defective", "secondary_category": "late_or_no_delivery"})
+        return resp  # the mock model looks up late_or_no_delivery only
+
+    monkeypatch.setattr(MockProvider, "_call", two_problems)
+    out = run_agent("My laptop came late and broken.")
+    lookups = [c["args"]["category"] for c in out["trace"]["tools_called"] if c["name"] == "lookup_consumer_rights"]
+    assert sorted(lookups) == ["damaged_or_defective", "late_or_no_delivery"] and len(out["trace"]["llm_calls"]) == 3
+    a = out["answer"]
+    defect, late = (lookup_consumer_rights(c) for c in ("damaged_or_defective", "late_or_no_delivery"))
+    assert a.index(defect["rights"][0]["summary"]) < a.index(late["rights"][0]["summary"])  # main category first
+    assert a.count("**Compensation:**") == 1 and a.count("**Refund:**") == 2

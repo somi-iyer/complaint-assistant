@@ -17,6 +17,7 @@ def test_dev_cases_are_valid():
         assert set(exp["options_must_include"] + exp["next_steps_must_include"]
                    + exp["options_must_not_include"]) <= SYNONYMS.keys()
         assert exp["secondary_category"] in CATEGORIES | {None}
+        assert bool(exp["rights_must_cite"]) == (exp["category"] != "unclear_or_out_of_scope")
 
 
 def test_generator_skips_test_split_and_refuses_it(tmp_path):
@@ -39,6 +40,8 @@ def test_accuracy_and_gap_vars():
     tests = {t["vars"]["case_id"]: t for t in create_tests({"reference": "r"})}
     multi = tests["multi-category-01"]["vars"]
     assert json.loads(multi["expected_categories"]) == ["damaged_or_defective", "late_or_no_delivery"]
+    assert [r["id"] for r in json.loads(multi["rights_in"])] == ["defect-take-back-refund", "late-take-back-refund"]
+    assert all(r["text"] and r["source"] for r in json.loads(multi["rights_in"]))
     late = tests["late-delivery-01"]["vars"]
     assert [i["item"] for i in json.loads(late["options_out"])] == ["replacement exchange", "repair"]
     assert json.loads(tests["kb-gap-01"]["vars"]["gap_phrases"])          # trap case
