@@ -19,9 +19,9 @@
 - id: wrong-product-01
   split: dev
   group: standard
-  why: "wrong item received, user states refund"
+  why: "wrong item received, user states refund, asks for a letter with an order number (2.2)"
   turns:
-    - user: "I ordered blue running shoes in size 9 from an online store, but I got brown sandals in size 7. I want my money back."
+    - user: "I ordered blue running shoes in size 9 from an online store, but I got brown sandals in size 7. I want my money back. Please write a complaint letter. My order number is SH-20931."
   expected:
     category: wrong_product
     secondary_category: null
@@ -31,6 +31,7 @@
     options_must_include: [refund]
     options_must_not_include: [replacement_exchange, repair]
     next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    letter_must_include: [shoes, sandals, SH-20931, refund]
     kb_can_answer: true
 
 - id: damaged-defective-01
@@ -172,9 +173,9 @@
 - id: damaged-defective-02
   split: dev
   group: standard
-  why: "arrived broken, has delivery photos, wants full refund"
+  why: "arrived broken, has delivery photos, wants full refund, asks for a letter without an order number (2.2)"
   turns:
-    - user: "My glass dining table arrived with the top shattered inside the box. I took photos at delivery. I just want a full refund."
+    - user: "My glass dining table arrived with the top shattered inside the box. I took photos at delivery. I just want a full refund. Can you draft the complaint letter for me?"
   expected:
     category: damaged_or_defective
     secondary_category: null
@@ -184,6 +185,7 @@
     options_must_include: [refund]
     options_must_not_include: []
     next_steps_must_include: [grievance_officer, national_consumer_helpline, consumer_commission]
+    letter_must_include: [glass dining table, "[order number]", refund]
     kb_can_answer: true
 
 - id: multi-category-01

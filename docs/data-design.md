@@ -61,7 +61,7 @@ Rules:
     options_must_include: [refund]   # remedies the answer should mention for this category
     options_must_not_include: []
     next_steps_must_include: []   # v2
-    letter_must_include: []       # v2, optional: words the complaint letter must contain
+    letter_must_include: []       # v2, optional: if present (even []), a letter is expected and must contain these words; if absent, no letter
     kb_can_answer: true           # false for trap cases
 ```
 

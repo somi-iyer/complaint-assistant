@@ -1,4 +1,4 @@
-# v2 - v1 checks plus remedy handling. Cases come from data/golden/ (dev split). Every check passes only at 1.
+# v2 - v1 checks plus remedy handling and the complaint letter. Cases come from data/golden/ (dev split). Every check passes only at 1.
 description: v2 remedy, letter and memory
 prompts:
   - "{{message}}"
@@ -46,7 +46,8 @@ defaultTest:
         const show = (name, cats) => `${name}(${cats.filter(Boolean).sort().join(' + ')})`;
         const got = (context.metadata?.trace?.tools_called || []).map(c => show(c.name, [c.args.category, c.args.secondary_category])).sort();
         const cats = JSON.parse(context.vars.expected_categories);
-        const want = [show('classify_complaint', cats), ...cats.filter(c => c !== 'unclear_or_out_of_scope').map(c => show('lookup_consumer_rights', [c]))].sort();
+        const letter = JSON.parse(context.vars.letter_words) !== null ? [show('draft_complaint_letter', [])] : [];
+        const want = [show('classify_complaint', cats), ...cats.filter(c => c !== 'unclear_or_out_of_scope').map(c => show('lookup_consumer_rights', [c])), ...letter].sort();
         const pass = got.join() === want.join();
         return { pass, score: pass ? 1 : 0, reason: `tools_called: ${got.join(', ')} (expected ${want.join(', ')})` };
     - type: javascript
@@ -61,6 +62,18 @@ defaultTest:
         const shouldAsk = lookedUp && want.includes('unstated');
         const pass = want.includes(t.remedy) && asks === shouldAsk;
         return { pass, score: pass ? 1 : 0, reason: `remedy: ${t.remedy} (expected ${want.join(' or ')}); asks: ${asks} (expected ${shouldAsk})` };
+    - type: javascript
+      metric: letter
+      threshold: 1
+      value: |
+        // A letter only when the case asks for one; it must contain every letter_must_include word.
+        const words = JSON.parse(context.vars.letter_words);
+        const start = output.indexOf('**Draft complaint letter**');
+        if (words === null) return { pass: start < 0, score: start < 0 ? 1 : 0, reason: start < 0 ? 'no letter, as expected' : 'letter drafted but not asked for' };
+        if (start < 0) return { pass: false, score: 0, reason: 'no letter drafted' };
+        const letter = output.slice(start).toLowerCase();
+        const missing = words.filter(w => !letter.includes(w.toLowerCase()));
+        return { pass: !missing.length, score: missing.length ? 0 : 1, reason: missing.length ? `letter missing: ${missing.join(', ')}` : 'letter has all expected words' };
     - type: javascript
       metric: kb_gap
       threshold: 1

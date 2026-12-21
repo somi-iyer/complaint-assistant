@@ -93,6 +93,17 @@ def test_v1_prints_picked_facts_word_for_word(monkeypatch):
     assert "I do not have verified information on the exact compensation amount." in a and a.endswith(f"*{kb['disclaimer']}*")
 
 
+def test_v1_drops_model_text_naming_a_remedy_the_lookup_does_not_list(monkeypatch):
+    # late_or_no_delivery lists refund and compensation only
+    tips = ["Ask for a refund or replacement.", "Request an exchange.", "Ask them to repair it.",
+            "Ask for a refund.", "Keep screenshots."]
+    out = _answer_with(monkeypatch, {"opening": "Sorry, you can cancel and reorder.", "tips": tips})
+    a = out["answer"]
+    assert a.startswith(DEFAULT_OPENING) and "Ask for a refund." in a and "Keep screenshots." in a
+    assert "replacement" not in a.lower() and "exchange" not in a.lower() and "repair it" not in a
+    assert len(out["trace"]["dropped_text"]) == 4
+
+
 def test_v1_drops_model_text_with_legal_claims_or_new_numbers(monkeypatch):
     bad = ["The seller must pay you.", "Expect a reply in 7 days.", "Ask for a copy as per the latest rules."]
     out = _answer_with(monkeypatch, {"opening": "You are entitled to a replacement.", "tips": bad + ["Keep screenshots."]})

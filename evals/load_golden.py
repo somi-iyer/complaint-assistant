@@ -66,6 +66,8 @@ def to_test(case, reference, rubrics=()):
             "rights_in": json.dumps(_rights(exp.get("rights_must_cite", []))),
             "expected_remedies": json.dumps(_as_list(exp.get("remedy", "unstated"))),  # any one of them is correct
             "gap_phrases": json.dumps(GAP_PHRASES if trap else []),
+            # null: no letter expected; a list (even []): a letter is expected and must contain these words.
+            "letter_words": json.dumps(exp.get("letter_must_include")),
         },
         "assert": [{"type": "llm-rubric", "metric": r, "threshold": 1,
                     "value": (RUBRICS_DIR / f"{r}.txt").read_text(encoding="utf-8")} for r in rubrics],

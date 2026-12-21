@@ -23,8 +23,9 @@ def _run(monkeypatch, remedy):
     return run_agent("My phone has not arrived.")
 
 
-def test_prompt_adds_the_remedy_key_to_v1():
+def test_prompt_adds_the_remedy_and_letter_keys_to_v1():
     assert REMEDY_KEY in V2_PROMPT and all(r in V2_PROMPT for r in REMEDIES)
+    assert '"letter_details"' in V2_PROMPT and V2_PROMPT.index('"letter"') < V2_PROMPT.index('In "opening"')
 
 
 def test_asks_when_remedy_is_unstated():

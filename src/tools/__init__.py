@@ -1,8 +1,11 @@
-"""v1 tools: schemas for the LLM (OpenAI/LiteLLM format) and run_tool(name, args) dispatcher."""
+"""Tools: schemas for the LLM (OpenAI/LiteLLM format) and run_tool(name, args) dispatcher."""
 from .classify import CATEGORIES, classify_complaint
+from .letter import draft_complaint_letter
 from .rights import lookup_consumer_rights
 
-TOOLS = {"classify_complaint": classify_complaint, "lookup_consumer_rights": lookup_consumer_rights}
+# draft_complaint_letter is called by code (v2), so it is not in TOOL_SCHEMAS; adding it would change every cache key.
+TOOLS = {"classify_complaint": classify_complaint, "lookup_consumer_rights": lookup_consumer_rights,
+         "draft_complaint_letter": draft_complaint_letter}
 
 TOOL_SCHEMAS = [
     {"type": "function", "function": {

@@ -51,6 +51,8 @@ def test_accuracy_and_gap_vars():
     assert json.loads(tests["kb-gap-01"]["vars"]["gap_phrases"])          # trap case
     assert json.loads(tests["out-of-scope-01"]["vars"]["gap_phrases"]) == []  # unclear: not a trap
     assert tests["late-delivery-01"]["assert"] == []                      # rubrics opt-in
+    assert json.loads(late["letter_words"]) is None                       # no letter expected
+    assert "SH-20931" in json.loads(tests["wrong-product-01"]["vars"]["letter_words"])
 
 
 def test_rubrics_attached_per_test():
