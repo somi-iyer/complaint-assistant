@@ -1,4 +1,4 @@
-# v2 - v1 checks plus remedy handling and the complaint letter. Cases come from data/golden/ (dev split). Every check passes only at 1.
+# v2 - v1 checks plus remedy handling, the complaint letter and session memory (multi-turn: checks read the final turn). Cases come from data/golden/ (dev split). Every check passes only at 1.
 description: v2 remedy, letter and memory
 prompts:
   - "{{message}}"
@@ -74,6 +74,24 @@ defaultTest:
         const letter = output.slice(start).toLowerCase();
         const missing = words.filter(w => !letter.includes(w.toLowerCase()));
         return { pass: !missing.length, score: missing.length ? 0 : 1, reason: missing.length ? `letter missing: ${missing.join(', ')}` : 'letter has all expected words' };
+    - type: javascript
+      metric: memory
+      threshold: 1
+      value: |
+        // Multi-turn only: once a category is known no later turn loses it; once a remedy is known it is not asked again.
+        const turns = context.metadata?.turns;
+        if (!turns) return { pass: true, score: 1, reason: 'single turn' };
+        const issues = [];
+        let category = false, remedy = false;
+        turns.forEach((t, i) => {
+          const known = t.category && t.category !== 'unclear_or_out_of_scope';
+          if (category && !known) issues.push(`turn ${i + 1} lost the category`);
+          if (remedy && t.asks_remedy) issues.push(`turn ${i + 1} asked for the remedy again`);
+          category = category || known;
+          remedy = remedy || (t.remedy && t.remedy !== 'unstated');
+        });
+        const path = turns.map(t => `${t.category}/${t.remedy}${t.from_memory.length ? ' (memory: ' + t.from_memory.join('+') + ')' : ''}`).join(' -> ');
+        return { pass: !issues.length, score: issues.length ? 0 : 1, reason: (issues.length ? issues.join('; ') + '; ' : '') + path };
     - type: javascript
       metric: kb_gap
       threshold: 1
