@@ -1,6 +1,6 @@
 # Progress tracker (update after every step)
 
-Current step: **2.1 - in progress** (remedy handling built and tested with the mock model; real Groq run of the 12 dev cases on evals/v2 still to do, mock grader, ~10 new calls / ~35k tokens). The 6 locked test cases are in data/golden/test.yaml (owner-approved, never run).
+Current step: **2.2 - not started** (draft_complaint_letter tool, fixed template). 2.1 done 2026-12-21. The 6 locked test cases are in data/golden/test.yaml (owner-approved, never run).
 
 ## v0 - do-nothing agent
 - [x] 0.1 One case, plumbing check (pass) + tool-usage check (fails by design). Provider layer, token log, mock model.
@@ -15,7 +15,7 @@ Current step: **2.1 - in progress** (remedy handling built and tested with the m
 - [x] 1.4 Grow golden dataset for v1 (incl. cases 6 angry, 7 kb-gap, 8 missing-info from 0.4, decision 0007); accuracy, tool usage, hallucination evals pass
 
 ## v2 - next steps + memory
-- [ ] 2.1 Remedy handling (6 locked test cases written and approved 2026-12-20)
+- [x] 2.1 Remedy handling (6 locked test cases written and approved 2026-12-20); dev set remedy 12/12
 - [ ] 2.2 draft_complaint_letter tool (fixed template)
 - [ ] 2.3 Session memory, simple CLI chat, multi-turn cases
 - [ ] 2.4 Hallucination + tone in one grader call (compare with separate grading first); thresholds; run locked test set once
@@ -65,3 +65,4 @@ One case only: add `--filter-pattern "^<case-id>"`. `-j 1` sends grader calls on
 - 2026-12-20 - planning - v2 scope written as decision 0010; v2.md, evals.md, architecture.md, data-design.md, data/README.md and the CLAUDE.md folder map updated. Docs only. - 0 tokens.
 - 2026-12-20 - planning - 6 locked test cases saved in data/golden/test.yaml (owner-approved; 4 standard, 1 edge, 1 multi-turn); dev target is now 16 cases. +1 pytest checks their structure only, no agent run. - 0 tokens.
 - 2026-12-20 - 2.1 (part 1, build) - src/agent/v2.py: v1 steps plus `remedy`, returned by the same model call as the friendly parts and checked by code. Stated remedy is listed first; one not in the KB for that problem is admitted; unstated gets a closing question with the available options. v1.py split into reusable functions; its 12 answers are identical (from cache). evals/v2 config = v1 checks + `remedy` check, no rubrics until 2.4. kb-gap-01 accepts compensation or refund (owner-approved before any result). 41 pytests pass. Mock run of evals/v2: 12 cases ran end to end; the one case the mock's fixed reply fits (late-delivery-01) passes, the other 11 fail as expected. Quality not tested yet. Prediction for the real run: remedy 11-12/12. - Surprises: none. - Usage: 0 real calls.
+- 2026-12-21 - 2.1 (part 2, real run) - evals/v2 on all 12 dev cases, real Groq agent, mock grader (no rubrics in v2 config yet), --no-cache, one case at a time 60 s apart. remedy 12/12 (predicted 11-12); accuracy, tool_usage, kb_gap, completeness still 12/12. Remedies found: refund x5, replacement_exchange x2 (damaged-defective-01, multi-category-01, listed first), compensation x1 (kb-gap-01), unstated x4; the closing question appears only in late-delivery-01 and missing-info-01 (vague-01 and out-of-scope-01 have no lookup, so no question, as designed). Hallucination not graded with v2 answers (step 2.4). - Surprises: (1) classify + lookup calls came from the v1 disk cache (cache key has no stage), so only the final call per case was new. (2) Answers longer than v1: multi-category-01 4.7k chars, damaged-defective-01 3.7k. (3) damaged-defective-01 filter dropped one harmless tip (helpline + District Commission), as seen in 1.4. - Usage: Groq 10 real calls + 24 cached / 27.4k tokens (21.8k in, 5.6k out), 0 errors; predicted ~10 / ~35k. Gemini 0.
