@@ -16,7 +16,10 @@
 - Tools return structured dicts and never invent data outside the JSON files.
 
 ## Memory (`src/memory`)
-- One JSON file per session in `data/sessions/` (git-ignored): complaint, category, remedy, details collected, steps already suggested.
+- One JSON file per session in `data/sessions/` (git-ignored; folder set by `SESSIONS_DIR`): the consumer's messages, categories, remedy, letter details kept, whether a letter was asked for.
+- Each turn the model sees the earlier messages plus the latest one (a single message is sent unchanged). Code keeps a remembered category or remedy when the model returns unclear/unstated, and keeps letter details only if the consumer wrote them in some turn.
+- Every turn gets a full answer (owner choice, 2.3); there is no "already suggested" tracking.
+- CLI: `python -m src.cli` (`--session <id>` resumes). Evals run all turns of a multi-turn case in one temporary session; checks read the final turn, the `memory` check reads every turn.
 
 ## Promptfoo integration
 - A Python provider file in `evals/` calls `run_agent` and returns `output` plus `metadata.trace`, and token usage.

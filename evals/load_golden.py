@@ -54,6 +54,7 @@ def to_test(case, reference, rubrics=()):
         "vars": {
             "case_id": case["id"],
             "message": case["turns"][0]["user"],
+            "turns": json.dumps([t["user"] for t in case["turns"]]),  # the provider runs every turn of a multi-turn case
             "expected_category": exp["category"],
             "expected_tools": "classify_complaint" if exp["category"] == "unclear_or_out_of_scope"
             else "classify_complaint,lookup_consumer_rights",

@@ -1,7 +1,9 @@
-"""v2 agent: v1 plus remedy handling (wanted remedy first, or ask) and a template complaint letter when asked."""
+"""v2 agent: v1 plus remedy handling, a template complaint letter when asked, and session memory across turns."""
 from src.agent.v1 import COMPOSE_PROMPT, classify_and_look_up, compose, write_parts
 from src.llm import get_provider
+from src.memory import session as memory
 from src.tools import run_tool
+from src.tools.letter import check_details
 
 UNSTATED = "unstated"
 REMEDIES = ("refund", "replacement_exchange", "repair", "cancellation", "compensation")
@@ -25,30 +27,61 @@ def _question(available):
     return f"**What would you like to ask for: {listed}?**"
 
 
+def _memory_lookups(session, trace):
+    """The model lost the category this turn: code looks up the categories found earlier (recorded as tool calls)."""
+    lookups = []
+    for category in session["categories"]:
+        result = run_tool("lookup_consumer_rights", {"category": category})
+        if result.get("found"):
+            trace["tools_called"].append({"name": "lookup_consumer_rights", "args": {"category": category}})
+            lookups.append(result)
+    if lookups:
+        trace["category"] = session["categories"][0]
+        trace["secondary_category"] = session["categories"][1] if len(session["categories"]) > 1 else None
+        trace["from_memory"].append("category")
+    return lookups
+
+
 def run_agent(user_message: str, session_id=None, case_id=None) -> dict:
     llm = get_provider("agent")
-    answer, lookups, trace = classify_and_look_up(llm, user_message, "v2", case_id)
-    trace["remedy"] = UNSTATED
+    session = memory.load(session_id) if session_id else memory.load_blank()
+    text = memory.conversation_text(session["messages"], user_message)
+    all_text = "\n".join(session["messages"] + [user_message])  # numbers and letter details may come from any turn
+    answer, lookups, trace = classify_and_look_up(llm, text, "v2", case_id)
+    trace.update(remedy=UNSTATED, from_memory=[], session_id=session_id)
+    if not lookups and session["categories"]:
+        lookups = _memory_lookups(session, trace)
     if lookups:
-        parts = write_parts(llm, V2_PROMPT, lookups, user_message, trace, case_id)
+        parts = write_parts(llm, V2_PROMPT, lookups, text, trace, case_id)
         if parts.get("remedy") in REMEDIES:
             trace["remedy"] = parts["remedy"]
+        elif session["remedy"] != UNSTATED:
+            trace["remedy"] = session["remedy"]
+            trace["from_memory"].append("remedy")
         remedy, notice, question = trace["remedy"], "", ""
         available = list(dict.fromkeys(o["remedy"] for result in lookups for o in result["options"]))
         if remedy == UNSTATED:
             question = _question(available)
         elif remedy not in available:
             notice = f"I do not have verified information on {_label(remedy)} for this problem. These are the options I can confirm."
-        letter = _letter(lookups, parts, remedy, available, user_message, trace) if parts.get("letter") is True else ""
-        answer, trace["dropped_text"] = compose(lookups, parts, user_message, first_remedy=remedy,
+        new = parts.get("letter_details") if isinstance(parts.get("letter_details"), dict) else {}
+        details = check_details({**session["details"], **{k: v for k, v in new.items() if v}}, all_text)
+        wants_letter = parts.get("letter") is True or session["letter_requested"]
+        letter = _letter(lookups, details, remedy, available, all_text, trace) if wants_letter else ""
+        answer, trace["dropped_text"] = compose(lookups, parts, all_text, first_remedy=remedy,
                                                 notice=notice, question=question, letter=letter)
+        session.update(categories=[c for c in (trace["category"], trace["secondary_category"]) if c],
+                       remedy=remedy, details=details, letter_requested=wants_letter)
+    if session_id:
+        session["messages"].append(user_message)
+        memory.save(session)
     return {"answer": answer, "trace": trace}
 
 
-def _letter(lookups, parts, remedy, available, user_message, trace):
+def _letter(lookups, details, remedy, available, all_text, trace):
     """Call the letter tool (code, not the model) and format its result; recorded in the trace."""
     args = {"categories": [r["category"] for r in lookups], "remedy": remedy, "available": available,
-            "details": parts.get("letter_details"), "source_text": user_message}
+            "details": details, "source_text": all_text}
     result = run_tool(LETTER_TOOL, args)
     trace["tools_called"].append({"name": LETTER_TOOL, "args": {"categories": args["categories"], "remedy": remedy}})
     if "letter" not in result:
