@@ -110,7 +110,7 @@
   expected:
     category: damaged_or_defective
     secondary_category: null
-    remedy: compensation
+    remedy: [compensation, refund]   # asks about both; either counts
     rights_must_cite: [defect-take-back-refund]
     rights_must_not_cite: []
     options_must_include: []

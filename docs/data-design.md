@@ -44,9 +44,6 @@ Rules:
 ## Lookup tool contract
 `lookup_consumer_rights(category) -> {found, category, rights, options, shared, disclaimer}`. Plain dictionary lookup. If the category is unknown or `unclear_or_out_of_scope`, return `found: false` with empty lists.
 
-## data/escalation.json (v2)
-Ladder: seller -> platform grievance officer -> National Consumer Helpline -> consumer commission (e-Daakhil). Each step: `id`, `who`, `how`, `what_to_include`, `typical_wait`, `source_url`. Mock contact details only where real ones cannot be verified.
-
 ## Golden case schema (data/golden/*.yaml)
 ```yaml
 - id: late-delivery-01
@@ -58,14 +55,15 @@ Ladder: seller -> platform grievance officer -> National Consumer Helpline -> co
   expected:
     category: late_or_no_delivery
     secondary_category: null
-    remedy: unstated    # or refund etc. (used from v2)
+    remedy: unstated    # or refund etc. (used from v2); a list means any one of them is correct
     rights_must_cite: [kb-id-1]
     rights_must_not_cite: []
     options_must_include: [refund]   # remedies the answer should mention for this category
     options_must_not_include: []
     next_steps_must_include: []   # v2
+    letter_must_include: []       # v2, optional: words the complaint letter must contain
     kb_can_answer: true           # false for trap cases
 ```
 
-## Target mix (24)
-16 standard (about 5 per category; vary the remedy wanted and the situation, e.g. seller refused or not responding, described in the user's own words) | 4 edge (vague, angry, out-of-scope, KB-can't-answer) | 4 multi-turn (v2). Test split = 6 cases spread across groups. Status is not a labeled field.
+## Target mix (22: 16 dev, 6 locked test)
+12 standard (spread over the categories; vary the remedy wanted and the situation, e.g. seller refused or not responding, described in the user's own words) | 5 edge (vague, angry, out-of-scope, KB-can't-answer) | 5 multi-turn (v2: 4 dev, 1 test). Test split = 6 cases spread across groups. Status is not a labeled field.

@@ -22,13 +22,13 @@ Build a Consumer Complaint Assistant (India, e-commerce) in three stages (v0, v1
 - Interface: CLI only. Memory: session JSON file only (no vector store, no cross-session profile).
 - LLMs: agent on Groq free tier, grader on Gemini free tier (different family), adapter via LiteLLM behind our own `LLMProvider` interface. Model IDs live only in `config/models.yaml` and are pinned per eval run. Anthropic adapter may exist but stays disabled (no API spend). Do NOT use pooled or auto-routing gateways (non-reproducible evals).
 - Mock data only. All tools are local Python functions over local JSON. No real APIs.
-- Golden dataset: ~24 cases (18 dev, 6 locked test). **Never tune prompts against the locked test cases.**
+- Golden dataset: 22 cases (16 dev, 6 locked test; decision 0010). **Never tune prompts against the locked test cases.**
 
 ## Folder map
 ```
 CLAUDE.md                  this file
 config/models.yaml         model IDs and temperatures (only place models are named)
-data/                      rights_kb.json, escalation.json (mock tools' data)
+data/                      rights_kb.json (mock tools' data)
 data/golden/               golden dataset (dev + locked test)
 docs/                      requirements, architecture, evals, data design, progress
 docs/stages/               v0.md, v1.md, v2.md (specs and step gates)

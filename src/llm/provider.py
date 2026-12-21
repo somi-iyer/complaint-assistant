@@ -76,7 +76,7 @@ class MockProvider(LLMProvider):
                 return LLMResponse("", "mock", prompt_words, 5, tool_calls=[call])
             text = "[mock] Anything else I can help with?"
         elif "JSON object" in str(messages[0]["content"]):  # v1 friendly parts
-            text = '{"opening": "[mock] Sorry to hear about your order.", "entries": [], "tips": ["Keep your order receipt."], "not_covered": []}'
+            text = '{"opening": "[mock] Sorry to hear about your order.", "entries": [], "tips": ["Keep your order receipt."], "not_covered": [], "remedy": "unstated"}'
         else:
             text = "[mock] Sorry to hear about your order. Please contact the seller."
         return LLMResponse(text, "mock", prompt_words, len(text.split()))
