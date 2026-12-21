@@ -39,6 +39,9 @@ In "opening" and "tips", never mention laws, rights, deadlines, fees, or what a 
 CORE_CONTACTS = {"shared-grievance-officer", "shared-national-consumer-helpline", "shared-consumer-commission"}
 CONTACTS = CORE_CONTACTS | {"shared-grievance-copy-2027", "shared-seller-details", "shared-e-jagriti"}
 DEFAULT_OPENING = "I'm sorry about the trouble with your order. Here is what can help."
+# Words that name a remedy (same as the eval synonyms); model text may only name remedies the lookup lists.
+REMEDY_WORDS = {"refund": "refund", "replacement_exchange": "replac|exchang", "repair": "repair",
+                "cancellation": "cancel", "compensation": "compensat"}
 LEGAL_TALK = re.compile(r"\b(laws?|rules?|legal\w*|sections?|entitled|rights? to|must(?! be \w+ing\b)|cannot refuse|can't refuse|unfair trade|commission)\b", re.I)
 
 
@@ -75,9 +78,10 @@ def _strings(value):
     return [v.strip() for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
 
 
-def _is_safe(text, user_message):
-    """Model-written text may not make legal claims or state numbers the consumer did not give."""
-    return not LEGAL_TALK.search(text) and set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", user_message))
+def _is_safe(text, user_message, other_remedies=None):
+    """Model-written text may not make legal claims, name a remedy the lookup does not list, or state new numbers."""
+    return (not LEGAL_TALK.search(text) and not (other_remedies and other_remedies.search(text))
+            and set(re.findall(r"\d+", text)) <= set(re.findall(r"\d+", user_message)))
 
 
 def _look_up_other_category(result, trace):
@@ -92,8 +96,8 @@ def _look_up_other_category(result, trace):
     return sorted(results.values(), key=lambda r: r["category"] != trace["category"])
 
 
-def compose(lookups, parts, user_message, first_remedy=None, notice="", question=""):
-    """Build the answer; returns (answer, model-written text that was dropped). The last three are used from v2."""
+def compose(lookups, parts, user_message, first_remedy=None, notice="", question="", letter=""):
+    """Build the answer; returns (answer, model-written text that was dropped). The last four are used from v2."""
     facts = lookups[0]  # shared entries and disclaimer are the same in every lookup
     picked, dropped = set(_strings(parts.get("entries"))), []
     rights, options = [], []
@@ -104,12 +108,15 @@ def compose(lookups, parts, user_message, first_remedy=None, notice="", question
     rights += [e for e in facts["shared"] if e["id"] in picked - CONTACTS]
     contacts = [e for e in facts["shared"] if e["id"] in CORE_CONTACTS | (picked & CONTACTS)]
 
+    listed = {o["remedy"] for o in options}
+    other = [w for r, w in REMEDY_WORDS.items() if r not in listed]
+    other_remedies = re.compile("|".join(other), re.I) if other else None
     opening = parts.get("opening") if isinstance(parts.get("opening"), str) else ""
-    if opening and not _is_safe(opening, user_message):
+    if opening and not _is_safe(opening, user_message, other_remedies):
         dropped.append(opening)
         opening = ""
     tips = _strings(parts.get("tips"))
-    dropped += [t for t in tips if not _is_safe(t, user_message)]
+    dropped += [t for t in tips if not _is_safe(t, user_message, other_remedies)]
     tips = [t for t in tips if t not in dropped]
 
     def fact(title, text, source):
@@ -127,6 +134,8 @@ def compose(lookups, parts, user_message, first_remedy=None, notice="", question
     gaps = _strings(parts.get("not_covered"))
     if gaps:
         blocks.append("\n".join(f"I do not have verified information on {g.rstrip('.')}." for g in gaps))
+    if letter:
+        blocks.append(letter)
     if question:
         blocks.append(question)
     blocks.append(f"*{facts['disclaimer']}*")
