@@ -116,4 +116,7 @@ tests:
     config:
       split: dev
       reference: kb   # verified rights KB rendered by load_golden.kb_reference()
-      rubrics: []   # hallucination + tone in one grader call are added in step 2.4 (decision 0010)
+      rubrics: [hallucination_tone]   # one grader call, two scores (decision 0011); GRADING=separate uses the two llm-rubrics
+# Stage gate on dev (decision 0011): accuracy, tool_usage, completeness (and remedy, letter, memory, kb_gap) 16/16;
+# hallucination >= 15/16 at score 1 and none at 0; tone >= 14/16 at score 1 and none at 0.
+# Locked test split: EVAL_SPLIT=test and UNLOCK_TEST=yes, run once at the end of v2.

@@ -1,5 +1,6 @@
 """Promptfoo test generator: turns golden cases in data/golden/*.yaml into Promptfoo tests for one split."""
 import json
+import os
 from pathlib import Path
 
 import yaml
@@ -70,9 +71,17 @@ def to_test(case, reference, rubrics=()):
             # null: no letter expected; a list (even []): a letter is expected and must contain these words.
             "letter_words": json.dumps(exp.get("letter_must_include")),
         },
-        "assert": [{"type": "llm-rubric", "metric": r, "threshold": 1,
-                    "value": (RUBRICS_DIR / f"{r}.txt").read_text(encoding="utf-8")} for r in rubrics],
+        "assert": [a for r in rubrics for a in _rubric_asserts(r)],
     }
+
+
+def _rubric_asserts(name):
+    """hallucination_tone: two python assertions sharing one grader call (decision 0011); else one llm-rubric."""
+    if name == "hallucination_tone":
+        return [{"type": "python", "metric": m, "threshold": 1, "value": f"file://../combined_grader.py:{m}"}
+                for m in ("hallucination", "tone")]
+    return [{"type": "llm-rubric", "metric": name, "threshold": 1,
+             "value": (RUBRICS_DIR / f"{name}.txt").read_text(encoding="utf-8")}]
 
 
 def kb_reference():
@@ -88,9 +97,12 @@ def kb_reference():
 
 def create_tests(config=None):
     config = config or {}
-    if config.get("split", "dev") == "test":
-        raise ValueError("test split is locked; run it only at the end of v2")
-    cases = load_cases(config.get("golden_dir"), config.get("split", "dev"))
+    split = os.getenv("EVAL_SPLIT") or config.get("split", "dev")
+    if split == "test" and os.getenv("UNLOCK_TEST") != "yes":
+        raise ValueError("test split is locked; run it once at the end of v2 with UNLOCK_TEST=yes")
+    cases = load_cases(config.get("golden_dir"), split)
     reference = kb_reference() if config.get("reference") == "kb" else config.get("reference", "")
-    rubrics = config.get("rubrics", [])  # llm-rubric metrics to attach per test (grader quota)
+    rubrics = config.get("rubrics", [])  # rubric metrics to attach per test (grader quota)
+    if os.getenv("GRADING") == "separate" and "hallucination_tone" in rubrics:  # comparison run (decision 0010)
+        rubrics = [r for r in rubrics if r != "hallucination_tone"] + ["hallucination", "tone"]
     return [to_test(c, reference, rubrics) for c in cases]
