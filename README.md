@@ -17,3 +17,4 @@ A staged demo of an LLM agent with tools and memory, evaluated with Promptfoo.
 6. Open Claude Code in this folder and run `/next-step`.
 
 Read `CLAUDE.md` first, then `docs/progress.md`.
+How we test the assistant, with results and commands: [docs/evals-guide.md](docs/evals-guide.md).
