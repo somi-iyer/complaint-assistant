@@ -6,9 +6,9 @@ agent:
   temperature: 0
   timeout: 180                     # seconds; LiteLLM's own default is 6000
 grader:
-  model: gemini/gemini-3.8-flash  # stable + free per AI Studio pricing page, listed for key 2026-12-16; different family from agent
-  temperature: null   # gemini-3.8-flash rejects temperature (LiteLLM UnsupportedParamsError); null = not sent
-  reasoning_effort: low   # Gemini 3 Flash thinks at "high" by default (one 0.2 call took 252 s); cannot be fully disabled
+  model: groq/qwen/qwen3.8-27b   # decision 0012 (was gemini/gemini-3.8-flash); Groq preview model, seen in Groq /models 2026-12-23; different family from agent
+  temperature: 0
+  reasoning_effort: none   # thinking off: Groq allows 1000 output tokens/min here, one grade with thinking used ~2000
   timeout: 180
 fallback:
   model: ""                              # optional: another free provider, used only if the agent quota is exhausted
