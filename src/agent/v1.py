@@ -7,6 +7,7 @@ from src.tools import TOOL_SCHEMAS, run_tool
 
 MAX_LLM_CALLS = 4
 NO_TOOL_ERROR = "model did not call a tool"  # Groq 400 when a forced tool call is not made
+WRONG_TOOL_ERROR = "does not match request.tool_choice"  # Groq 400 when the model calls a tool other than the forced one
 FIRST_TOOL = "classify_complaint"  # forced on the first call; the prompt alone did not guarantee it
 
 SYSTEM_PROMPT = """You help consumers in India with complaints about online shopping.
@@ -51,17 +52,26 @@ def _call_record(resp):
 
 
 def _first_call(llm, messages, **kw):
-    """Force classify_complaint; if Groq reports that the model made no tool call, ask again without forcing."""
+    """Force classify_complaint. If Groq reports a different tool, ask again offering only classify_complaint;
+    if it reports no tool call, ask again without forcing. Returns (response, whether a fallback was used)."""
     forced = {"type": "function", "function": {"name": FIRST_TOOL}}
+    only_first = [t for t in TOOL_SCHEMAS if t["function"]["name"] == FIRST_TOOL]
+    fallback = False
     try:
-        resp = llm.complete(messages, tools=TOOL_SCHEMAS, tool_choice=forced, **kw)
+        try:
+            resp = llm.complete(messages, tools=TOOL_SCHEMAS, tool_choice=forced, **kw)
+        except Exception as e:
+            if WRONG_TOOL_ERROR not in str(e):
+                raise
+            fallback = True
+            resp = llm.complete(messages, tools=only_first, tool_choice=forced, **kw)
     except Exception as e:
         if NO_TOOL_ERROR not in str(e):
             raise
         return llm.complete(messages, tools=TOOL_SCHEMAS, **kw), True
     if not resp.tool_calls or resp.tool_calls[0]["function"]["name"] != FIRST_TOOL:
         raise RuntimeError(f"Model ignored the forced first tool call ({FIRST_TOOL}).")
-    return resp, False
+    return resp, fallback
 
 
 def _parse_parts(text):

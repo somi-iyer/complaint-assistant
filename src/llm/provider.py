@@ -86,6 +86,8 @@ class LiteLLMProvider(LLMProvider):
     def _call(self, messages, tools, tool_choice=None):
         import litellm
 
+        litellm.suppress_debug_info = True  # no "Give Feedback" lines in the chat
+
         kwargs = dict(self.params)
         if tools:
             kwargs["tools"] = tools

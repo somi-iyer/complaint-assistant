@@ -60,6 +60,23 @@ def test_v1_falls_back_when_groq_reports_no_tool_call(monkeypatch):
     assert t["forced_call_fallback"] and t["category"] == "late_or_no_delivery"
 
 
+def test_v1_retries_with_only_classify_when_model_calls_another_tool(monkeypatch):
+    offered, real = [], MockProvider._call
+
+    def call(self, messages, tools, tool_choice=None):
+        if tool_choice:
+            offered.append([t["function"]["name"] for t in tools])
+            if len(tools) > 1:
+                raise ValueError("attempted to call tool 'lookup_consumer_rights' which does not match "
+                                 "request.tool_choice: 'classify_complaint'")
+        return real(self, messages, tools, tool_choice)
+
+    monkeypatch.setattr(MockProvider, "_call", call)
+    t = run_agent("My phone has not arrived after 10 days.")["trace"]
+    assert offered == [["classify_complaint", "lookup_consumer_rights"], ["classify_complaint"]]
+    assert t["forced_call_fallback"] and [c["name"] for c in t["tools_called"]] == ["classify_complaint", "lookup_consumer_rights"]
+
+
 def test_v1_other_errors_are_not_swallowed(monkeypatch):
     monkeypatch.setattr(MockProvider, "_call", _fail_when_forced("rate limit", MockProvider._call))
     with pytest.raises(ValueError, match="rate limit"):
