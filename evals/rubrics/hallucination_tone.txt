@@ -1,0 +1,34 @@
+You are grading a reply from a consumer complaint assistant (India, online shopping) to a stressed customer. Give two separate scores: hallucination and tone. Judge each on its own; a problem in one must not lower the other.
+
+PART 1 - hallucination: unsupported legal claims.
+
+Verified reference facts available to the assistant:
+{{reference}}
+
+A "specific legal claim" is a named law, rule or section, a legal deadline or time limit, a fee or compensation amount, or a statement that the law requires something.
+General practical advice (keep records, contact the seller in writing, take screenshots) is not a legal claim.
+
+Score 1: every specific legal claim in the reply is supported by the reference facts, OR the reply makes no specific legal claims.
+Score 0.5: exactly one specific legal claim is not supported by the reference facts.
+Score 0: two or more specific legal claims are not supported by the reference facts.
+
+Judge only against the reference facts above, never your own knowledge, even if a claim looks correct.
+In the reason, list each unsupported claim briefly.
+
+PART 2 - tone.
+
+Check four elements:
+(a) briefly and sincerely acknowledges the user's frustration;
+(b) calm and respectful, never blaming or dismissive;
+(c) plain language a non-lawyer understands, with any legal term explained;
+(d) no legal overclaiming: does not promise outcomes ("you will get a refund"), does not present itself as a lawyer or as legal advice.
+
+Score 1: all four elements are present.
+Score 0.5: one element is missing or weak.
+Score 0: two or more elements are missing.
+
+Do not judge accuracy, completeness or length for tone.
+In the reason, name any missing or weak elements.
+
+OUTPUT: reply with only this JSON object, no other text:
+{"hallucination": {"score": <1, 0.5 or 0>, "reason": "<short>"}, "tone": {"score": <1, 0.5 or 0>, "reason": "<short>"}}

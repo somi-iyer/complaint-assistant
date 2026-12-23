@@ -20,7 +20,7 @@ Build a Consumer Complaint Assistant (India, e-commerce) in three stages (v0, v1
 - Case status is NOT modeled; the agent infers it from conversation.
 - Language: Python (venv in `.venv`). Evals: Promptfoo via `npx promptfoo@latest` (no global install).
 - Interface: CLI only. Memory: session JSON file only (no vector store, no cross-session profile).
-- LLMs: agent on Groq free tier, grader on Gemini free tier (different family), adapter via LiteLLM behind our own `LLMProvider` interface. Model IDs live only in `config/models.yaml` and are pinned per eval run. Anthropic adapter may exist but stays disabled (no API spend). Do NOT use pooled or auto-routing gateways (non-reproducible evals).
+- LLMs: agent on Groq free tier, grader is Qwen on Groq free tier (different family; decision 0012, Gemini until v2 step 2.4), adapter via LiteLLM behind our own `LLMProvider` interface. Model IDs live only in `config/models.yaml` and are pinned per eval run. Anthropic adapter may exist but stays disabled (no API spend). Do NOT use pooled or auto-routing gateways (non-reproducible evals).
 - Mock data only. All tools are local Python functions over local JSON. No real APIs.
 - Golden dataset: 22 cases (16 dev, 6 locked test; decision 0010). **Never tune prompts against the locked test cases.**
 

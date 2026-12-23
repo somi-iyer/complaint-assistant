@@ -59,3 +59,21 @@ def test_rubrics_attached_per_test():
     t = create_tests({"reference": "r", "rubrics": ["hallucination"]})[0]
     assert [(a["type"], a["metric"]) for a in t["assert"]] == [("llm-rubric", "hallucination")]
     assert "{{reference}}" in t["assert"][0]["value"]
+
+
+def test_combined_rubric_and_separate_override(monkeypatch):
+    t = create_tests({"reference": "r", "rubrics": ["hallucination_tone"]})[0]
+    assert [(a["type"], a["metric"], a["value"]) for a in t["assert"]] == [
+        ("python", "hallucination", "file://../combined_grader.py:hallucination"),
+        ("python", "tone", "file://../combined_grader.py:tone")]
+    monkeypatch.setenv("GRADING", "separate")
+    t = create_tests({"reference": "r", "rubrics": ["hallucination_tone"]})[0]
+    assert [(a["type"], a["metric"]) for a in t["assert"]] == [("llm-rubric", "hallucination"), ("llm-rubric", "tone")]
+
+
+def test_test_split_needs_unlock(monkeypatch):
+    monkeypatch.setenv("EVAL_SPLIT", "test")
+    with pytest.raises(ValueError):
+        create_tests({"reference": "r"})
+    monkeypatch.setenv("UNLOCK_TEST", "yes")
+    assert len(create_tests({"reference": "r"})) == 6
