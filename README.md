@@ -6,7 +6,9 @@ A staged demo of an LLM agent with tools and memory, evaluated with Promptfoo.
 |---|---|---|
 | v0 | Calls the LLM, returns the answer | Run, fail by design |
 | v1 | Classifies the problem, looks up consumer rights | Accuracy, tool usage, hallucination pass |
-| v2 | Recommends and helps with next steps, with memory | All six dimensions pass thresholds |
+| v2 | Recommends and helps with next steps, with memory | All five dimensions (accuracy, tool usage, hallucination, completeness, tone) pass thresholds on the dev cases |
+
+The locked test cases were written by the same AI assistant that tunes the agent, so they are a weaker check than cases written by someone else.
 
 ## Setup (Windows)
 1. Install Node.js LTS and Python 3.10+.
