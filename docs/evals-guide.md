@@ -53,7 +53,15 @@ Shortened from `late-delivery-01`:
     options_must_include: [refund]
     options_must_not_include: [replacement_exchange, repair]
 ```
-The 16 dev cases are 8 standard complaints, 4 tricky ones (vague, out of scope, angry, and a trap question our data cannot answer) and 4 conversations with several messages.
+Each case belongs to a group, so that we cover more than easy complaints and can see where a weakness is:
+
+| Group | Dev cases | What it tests |
+|---|---|---|
+| `standard` | 8 | Can it do the basic job? |
+| `edge` | 4 | Does it cope with tricky input: vague, out of scope, angry, or a trap question our data cannot answer? |
+| `multi_turn` | 4 | Does it remember earlier messages? |
+
+If only one group fails, that tells us where to look first. For example, `multi_turn` failures point to memory.
 
 ## The checks (v2)
 **Code checks** are plain rules. They are free, instant and give the same result every time.
@@ -76,7 +84,49 @@ The 16 dev cases are 8 standard complaints, 4 tricky ones (vague, out of scope, 
 | hallucination | Every legal claim is in our verified data | One claim is not | Two or more are not |
 | tone | Sympathetic, calm, plain, promises nothing | One of these is missing | Two or more are missing |
 
-We use a code check wherever a rule is enough, and a rubric only where it is not. The v0 config also has an actionability rubric, which v1 and v2 do not grade.
+We use a code check wherever a rule is enough, and a rubric only where it is not.
+
+### Which checks ran at each stage
+Rubric checks, scored by the AI grader:
+
+| Rubric | v0 | v1 | v2 |
+|---|---|---|---|
+| hallucination | Yes | Yes | Yes |
+| tone | Yes | No | Yes |
+| actionability (are the next steps specific?) | Yes | No | No |
+| Grader | Gemini | Gemini | Qwen |
+
+v1 graded only hallucination, to stay within Gemini's daily limit ([decision 0008](decisions/0008-v1-grade-hallucination-only.md)). Actionability was cut from v2 ([decision 0010](decisions/0010-v2-scope.md)).
+
+Code checks:
+
+| Check | v0 | v1 | v2 |
+|---|---|---|---|
+| plumbing, accuracy, tool_usage, completeness | Yes | Yes | Yes |
+| kb_gap | No | Yes | Yes |
+| remedy, letter, memory | No | No | Yes |
+
+### How cases and checks are matched
+Every stage runs all of its checks on every case it loads. Checks are not assigned to cases one by one.
+
+| Question | Decided by |
+|---|---|
+| Which cases run? | `split: dev` in the stage's `promptfooconfig.yaml`, narrowed by `--filter-pattern` if used |
+| Which checks run? | The `metric:` entries in the same file, plus its `rubrics:` line in v1 and v2 |
+| What is the right answer? | The `expected:` block of each case in `data/golden/` |
+
+`evals/load_golden.py` joins these by turning each case into a Promptfoo test. The configs do not record that v0 was scored on 3 cases and v1 on 12; that history is in [decision 0007](decisions/0007-v0-baseline-reduced.md) and [progress.md](progress.md).
+
+**Some passes are automatic.** When a check does not apply to a case, the case passes it. In the v2 dev set:
+
+| Check | Really tested on | Other cases |
+|---|---|---|
+| kb_gap | 1 case (`kb-gap-01`) | Pass: "not a trap case" |
+| memory | 4 `multi_turn` cases | Pass: "single turn" |
+| completeness | 14 cases | `vague-01` and `out-of-scope-01` pass: nothing is required |
+| letter | All 16: 4 need a letter, 12 must not have one | - |
+
+So 16/16 on kb_gap really means 1 out of 1, and on memory 4 out of 4. The other code checks test something on every case.
 
 ## Real examples
 - **Pass.** v2 on `late-delivery-01`: classified as late delivery, looked up that category, quoted the rights, and asked "What would you like to ask for?". All checks score 1.
@@ -99,6 +149,54 @@ We use a code check wherever a rule is enough, and a rubric only where it is not
 ## Dev set and locked test set
 We look at the **dev** cases while improving the agent, so good scores there are partly expected. The **locked test** cases were written before v2 was built and run once at the end, which is a fairer check. We do not change prompts because of them.
 
+Think of practice questions and a final exam. If we keep fixing the agent until the dev cases pass, it may only be good at those cases (this is called overfitting). The locked cases show whether it also handles complaints we did not tune for.
+
+| | Dev cases | Locked cases |
+|---|---|---|
+| Purpose | Find and fix problems | Estimate quality on new complaints |
+| Where they come from | Known failures, tricky spots, real chats | What real users would plausibly send |
+| Wording | Can be close to examples in the prompt | Never close to the prompt or a dev case |
+| When to write them | Any time, keep adding | Before building the feature they test |
+| After a failure | Fix the agent | Record it, do not tune for it |
+
+### How to write locked cases
+Test the same skills at the same difficulty as the dev cases, but in new situations. If they are much harder, a low score does not tell us whether the agent overfitted or the exam was just harder.
+
+1. **Keep a similar mix** of categories, remedies and groups.
+2. **Change the situation, not just the product.** "My laptop hasn't arrived" is nearly a copy of "my phone hasn't arrived". "Tracking says delivered, but I got nothing" is a new situation.
+3. **Vary the voice:** short, rambling, with typos, or in Indian English.
+4. **Fix the expected result before running the agent**, so that its answer does not influence what we accept.
+5. **If possible, ask someone who has not seen the prompt to write them.**
+
+Quick test: could you get this case by swapping a few words in a dev case? If yes, change the situation.
+
+### When locked cases are used up
+Once we have run the locked cases and studied the failures, they are no longer unseen. Our six can still show whether something that worked has broken, but a future v3 needs new ones for a fair score. Aim for 10 to 15 if the free quota allows: with six, one failure moves the score by about 17 points.
+
+To fix a weakness that a locked case found, write a new dev case about the same weakness with a different story. Leave the locked case as it is.
+
+## The gate: when is a stage good enough?
+Pass or fail is decided at two levels:
+
+| Level | Rule | Decided by |
+|---|---|---|
+| One check on one answer | Only a full score of 1 passes (`threshold: 1`) | Promptfoo, automatically |
+| The whole stage (the gate) | The totals must reach the targets below | Us, by comparing the results with the targets |
+
+The v2 targets on the 16 dev cases ([decision 0011](decisions/0011-combined-grading-and-thresholds.md)):
+
+| Checks | Cases that must score 1 | Zeros allowed |
+|---|---|---|
+| All code checks | 16 of 16 | None |
+| hallucination | At least 15 of 16 | None |
+| tone | At least 14 of 16 | None |
+
+Code checks give the same result every time, so they get no allowance. AI grading can be a little inconsistent, so the rubrics get a small one.
+
+The two levels can disagree. `vague-01` scored 0.5 on tone, so Promptfoo marks it as failed, but the gate still passes: 15 cases scored 1 and none scored 0.
+
+**No code enforces the gate.** The targets in the v2 config are only a comment. In Claude Code, `/stage-gate` compares the results with the stage document and waits for the owner's approval before tagging.
+
 ## Results
 | | v0 | v1 | v2 dev | v2 locked test |
 |---|---|---|---|---|
@@ -111,7 +209,7 @@ We look at the **dev** cases while improving the agent, so good scores there are
 | Remedy, letter, memory | - | - | 16/16 | 6/6 |
 | Grader | Gemini | Gemini | Qwen | Qwen |
 
-The numbers are cases with a full score. v2 had to reach 16/16 on code checks, at least 15/16 on hallucination and at least 14/16 on tone, with no zeros ([decision 0011](decisions/0011-combined-grading-and-thresholds.md)).
+The numbers are cases with a full score, including automatic passes. v2 dev met its gate.
 
 **Read these with care:**
 - The sets are small, so one case moves a score a lot.
