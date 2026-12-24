@@ -1,6 +1,6 @@
 # Progress tracker (update after every step)
 
-Current step: **none - v2 done and tagged 2026-12-23** (dev gate met, locked test 5/6). No next step is agreed; ask the owner before starting anything. The README demo script is deferred (see Open reminders). Do not tune against the locked test cases.
+Current step: **none - v2 done and tagged 2026-12-23** (dev gate met, locked test 5/6). No next step is agreed; ask the owner before starting anything. A demo video is planned (see Open reminders). Do not tune against the locked test cases.
 
 ## v0 - do-nothing agent
 - [x] 0.1 One case, plumbing check (pass) + tool-usage check (fails by design). Provider layer, token log, mock model.
@@ -22,7 +22,7 @@ Current step: **none - v2 done and tagged 2026-12-23** (dev gate met, locked tes
 - [x] 2.5 git tag v2 (README demo script taken out of v2 by the owner, 2026-12-23)
 
 ## Open reminders for the owner
-- README demo script DEFERRED (owner, 2026-12-23): not part of v2; the owner will discuss it later.
+- Demo video PLANNED, not recorded yet (owner, 2026-12-24): the owner chose not to save the script in the repo. Next: practice run, decide the audience, record.
 - Token-economics monitoring PARKED (owner, 2026-12-18): plan was scripts/usage_report.py (per-provider day, headroom, waste from failed/retried calls, cache savings, per-case cost) + scripts/dry_run.py (estimate from log averages minus cache, fits today?) wired into /run-evals. Owner to decide scope (headroom only vs notional $) and timing.
 - (`MAX_GRADER_CALLS_PER_DAY=40` is in `.env` since 2026-12-23, was 18 for Gemini; decision 0012. Do not change `MAX_CALLS_PER_DAY`, stays 90.)
 
@@ -79,3 +79,4 @@ One case only: add `--filter-pattern "^<case-id>"`. `-j 1` sends grader calls on
 - 2026-12-23 - tag v2 moved (owner's request) - PR #7 merged; v2 now points to 3d03df6 instead of 7418d61, so that it includes the forced-tool-call fix. This replaces what the two entries above say about the tag. The locked test (5/6) ran before the fix, on a804e58, and was not rerun; the dev cases were rerun from cache with the same scores. This note was committed after the tag. - 0 tokens.
 - 2026-12-23 - docs (branch evals-guide) - Owner asked for evals documentation: docs/evals-guide.md (how Promptfoo is used, checks with real examples, grader tests, results v0-v2 with limits, commands), linked from README. Docs only. - 0 tokens.
 - 2026-12-24 - docs (branch evals-guide) - Owner reviewed docs/evals-guide.md. Added: case groups, dev vs locked cases and how to write locked ones, checks per stage, how cases and checks are matched (incl. automatic passes), the stage gate. Left out by the owner's choice: five suggested notes on how far to trust the scores (v0 hallucination had no verified facts to grade against; checks other than memory read only the final turn; completeness and tool_usage partly pass by design; the locked test ran before the forced-tool-call fix; locked cases were written by the assistant that tunes the agent). Docs only, no evals run. - 0 tokens.
+- 2026-12-24 - docs (branch fix-readme-dimensions, PR #9 merged) - README: v2 passes five dimensions, not six, on the dev cases; added that the locked cases were written by the assistant that tunes the agent (decision 0010). Demo video discussed; the owner chose not to save the script in the repo. Rehearsed from cache: chat OK, multi-turn-02 passes, all 16 dev cases 15/16 (vague-01 tone 0.5, known limitation). - Surprise: multi-turn-04 was not fully cached and made 2 real agent calls. - Usage: agent 2 calls / 1,615 tokens; grader 0.
