@@ -5,5 +5,5 @@
 - Owner creates mock data, mock tools and the golden dataset (Claude assists). No new subscriptions or spend; free tiers only.
 - The owner has a Claude subscription (for Claude Code), but Claude API calls are billed separately and are not used here.
 - Token and call usage must be monitored (usage log, budget guards, usage report, dry-run estimator).
-- Timeline: 1-2 days. Keep scope small; CLI only.
+- Timeline: 1-2 days. Keep scope small; CLI only - The timeline was actually not met due to free tier limitations
 - Owner works on Windows. Node.js LTS and Python are installed.
